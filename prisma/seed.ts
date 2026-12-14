@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 
 const prisma = new PrismaClient();
 
@@ -58,23 +59,51 @@ const IMAGES = {
   ],
 };
 
-async function main() {
-  console.log('Seeding database...');
+const MIN_ADMIN_PASSWORD_LENGTH = 12;
 
-  // Crear usuario admin
-  const adminPassword = await bcrypt.hash('admin123', 12);
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@kurostore.com' },
-    update: {},
-    create: {
-      email: 'admin@kurostore.com',
-      password: adminPassword,
+/**
+ * Crea el usuario admin si todavia no existe. Nunca modifica uno existente.
+ * Sin SEED_ADMIN_PASSWORD genera una contrasena aleatoria y la muestra una
+ * sola vez por consola.
+ */
+async function seedAdmin() {
+  const email = process.env.SEED_ADMIN_EMAIL || 'admin@kurostore.com';
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    console.log(`Admin user already exists, left unchanged: ${email}`);
+    return;
+  }
+
+  const envPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (envPassword && envPassword.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    throw new Error(
+      `SEED_ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters long`
+    );
+  }
+
+  const password = envPassword || randomBytes(18).toString('base64url');
+
+  await prisma.user.create({
+    data: {
+      email,
+      password: await bcrypt.hash(password, 12),
       firstName: 'Admin',
       lastName: 'KURO',
       role: 'ADMIN',
     },
   });
-  console.log('Admin user created:', admin.email);
+
+  console.log('Admin user created:', email);
+  if (!envPassword) {
+    console.log(`Generated admin password (shown only once): ${password}`);
+  }
+}
+
+async function main() {
+  console.log('Seeding database...');
+
+  await seedAdmin();
 
   // Crear categorias
   const categoriesData = [

@@ -1,5 +1,7 @@
 ﻿# KURO E-commerce Platform
 
+[![CI](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml/badge.svg)](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml)
+
 Plataforma de e-commerce completa para tienda de ropa alternativa y streetwear japonés. Desarrollada con Next.js 14, TypeScript y PostgreSQL.
 
 **Demo:** [tienda-de-ropa-online.vercel.app](https://tienda-de-ropa-online.vercel.app)
@@ -139,9 +141,11 @@ Editar `.env` con las credenciales correspondientes:
 
 ```env
 # Base de Datos
-
-[![CI](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml/badge.svg)](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml)
 DATABASE_URL="postgresql://user:pass@host:5432/db"
+
+# Admin inicial que crea el seed (opcional)
+SEED_ADMIN_EMAIL="..."
+SEED_ADMIN_PASSWORD="..."
 
 # NextAuth
 NEXTAUTH_SECRET="secret-key-generada"
@@ -171,6 +175,8 @@ npx prisma db push
 npx prisma db seed
 ```
 
+El seed es para bases de desarrollo: **borra y vuelve a crear el catálogo**. No ejecutarlo sobre una base con datos reales.
+
 ### 5. Iniciar servidor de desarrollo
 
 ```bash
@@ -181,11 +187,17 @@ Acceder a [http://localhost:3000](http://localhost:3000)
 
 ---
 
-## Credenciales de Demo
+## Acceso de Administrador
 
-| Rol | Email | Contraseña |
-|-----|-------|------------|
-| Administrador | admin@kurostore.com | admin123 |
+El demo público no comparte credenciales de administración. Para probar el panel en una instalación local:
+
+- El seed crea un usuario ADMIN con `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` (mínimo 12 caracteres).
+- Sin `SEED_ADMIN_EMAIL` usa `admin@kurostore.com`. Sin `SEED_ADMIN_PASSWORD` genera una contraseña aleatoria y la muestra una sola vez por consola.
+- Si el usuario ya existe, el seed no lo modifica.
+
+## Pagos en el Demo
+
+MercadoPago está en modo sandbox a propósito: el demo no cobra dinero real y los pagos se prueban con las [tarjetas de prueba de MercadoPago](https://www.mercadopago.com.ar/developers/es/docs/your-integrations/test/cards).
 
 ---
 

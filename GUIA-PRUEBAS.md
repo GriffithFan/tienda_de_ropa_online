@@ -8,8 +8,8 @@ Documentación para testing del flujo completo de la tienda.
 
 ### Administrador
 
-- Email: `admin@kurostore.com`
-- Password: `admin123`
+- Email: el definido en `SEED_ADMIN_EMAIL` (por defecto, `admin@kurostore.com`)
+- Password: la definida en `SEED_ADMIN_PASSWORD` o, si está vacía, la que muestra el seed por consola al crear el usuario
 - Rol: ADMIN
 - Acceso: Panel completo de administración en `/admin`
 
