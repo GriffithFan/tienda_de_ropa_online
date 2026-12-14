@@ -30,7 +30,6 @@ interface SiteSettings {
     taxRate: number;
     freeShippingThreshold: number;
     enableGuestCheckout: boolean;
-    enableReviews: boolean;
     enableWishlist: boolean;
   };
   shipping: {
@@ -92,7 +91,6 @@ const defaultSettings: SiteSettings = {
     taxRate: 16,
     freeShippingThreshold: 999,
     enableGuestCheckout: true,
-    enableReviews: true,
     enableWishlist: true,
   },
   shipping: {
@@ -476,22 +474,6 @@ export default function ConfiguracionPage() {
               type="checkbox"
               checked={settings.ecommerce.enableGuestCheckout}
               onChange={(e) => handleChange('ecommerce', 'enableGuestCheckout', e.target.checked)}
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
-          </label>
-        </div>
-
-        <div className="flex items-center justify-between p-4 bg-zinc-800/50 rounded-lg border border-zinc-700">
-          <div>
-            <h4 className="font-medium">Reseñas</h4>
-            <p className="text-sm text-zinc-400">Permitir que los clientes dejen reseñas</p>
-          </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={settings.ecommerce.enableReviews}
-              onChange={(e) => handleChange('ecommerce', 'enableReviews', e.target.checked)}
               className="sr-only peer"
             />
             <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>

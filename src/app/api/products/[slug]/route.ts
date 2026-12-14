@@ -30,16 +30,6 @@ export async function GET(
         },
         sizes: true,
         colors: true,
-        reviews: {
-          where: { isVisible: true },
-          include: {
-            user: {
-              select: { firstName: true, lastName: true },
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 10,
-        },
       },
     });
 
@@ -83,14 +73,6 @@ export async function GET(
       isFeatured: product.isFeatured,
       isOnSale: product.isOnSale,
       tags: product.tags || [],
-      reviews: product.reviews?.map((r) => ({
-        id: r.id,
-        rating: r.rating,
-        title: r.title,
-        comment: r.comment,
-        userName: `${r.user.firstName} ${r.user.lastName?.charAt(0) || ''}.`,
-        createdAt: r.createdAt,
-      })) || [],
     };
 
     const formattedRelated = relatedProducts.map((p) => ({

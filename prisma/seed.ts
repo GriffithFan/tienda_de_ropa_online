@@ -44,11 +44,6 @@ const IMAGES = {
       'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800&q=80',
     ],
   },
-  banners: [
-    'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1920&q=80',
-    'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1920&q=80',
-    'https://images.unsplash.com/photo-1445205170230-053b83016050?w=1920&q=80',
-  ],
   categories: [
     'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&q=80',
     'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=600&q=80',
@@ -357,49 +352,6 @@ async function main() {
     }
     console.log('Products created: ' + allProducts.length + ' items');
   }
-
-  // Crear banners
-  await prisma.banner.deleteMany({});
-  await prisma.banner.createMany({
-    data: [
-      {
-        title: 'Nueva Coleccion',
-        subtitle: 'Descubre los nuevos disenos de temporada',
-        buttonText: 'Ver Coleccion',
-        buttonLink: '/productos',
-        image: IMAGES.banners[0],
-        order: 0,
-      },
-      {
-        title: 'Ofertas de Invierno',
-        subtitle: 'Hasta 40% OFF en hoodies y buzos',
-        buttonText: 'Ver Ofertas',
-        buttonLink: '/ofertas',
-        image: IMAGES.banners[1],
-        order: 1,
-      },
-      {
-        title: 'Streetwear Premium',
-        subtitle: 'Estilo urbano con la mejor calidad',
-        buttonText: 'Explorar',
-        buttonLink: '/productos',
-        image: IMAGES.banners[2],
-        order: 2,
-      },
-    ],
-  });
-  console.log('Banners created');
-
-  // Crear anuncios
-  await prisma.announcement.createMany({
-    data: [
-      { text: 'ENVIOS GRATIS A TODO EL PAIS EN COMPRAS MAYORES A $150.000', order: 0 },
-      { text: '10% OFF PAGANDO POR TRANSFERENCIA', order: 1 },
-      { text: '3 CUOTAS SIN INTERES CON TODAS LAS TARJETAS', order: 2 },
-    ],
-    skipDuplicates: true,
-  });
-  console.log('Announcements created');
 
   console.log('Database seeded successfully!');
 }
