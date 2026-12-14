@@ -28,7 +28,7 @@ function getImageUrl(img: string | { url: string } | undefined): string | null {
 /**
  * Pagina de favoritos (wishlist)
  * Muestra los productos guardados por el usuario
- * Los favoritos se persisten en localStorage
+ * Con sesion iniciada se guardan en la cuenta; como invitado, en localStorage
  */
 export default function FavoritosPage() {
   const { favorites, removeFavorite, clearFavorites } = useFavoritesStore();
@@ -53,7 +53,7 @@ export default function FavoritosPage() {
       try {
         setLoading(true);
         // Obtener productos por sus slugs
-        const response = await fetch(`/api/products?slugs=${favorites.join(',')}`);
+        const response = await fetch(`/api/products?limit=48&slugs=${favorites.join(',')}`);
         if (response.ok) {
           const data = await response.json();
           setProducts(data.products || []);

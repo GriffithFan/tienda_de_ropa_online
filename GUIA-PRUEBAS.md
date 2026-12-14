@@ -170,6 +170,8 @@ Datos adicionales para el formulario de pago:
 - [ ] Acceder a `/favoritos`
 - [ ] Verificar persistencia al recargar
 - [ ] Eliminar de favoritos
+- [ ] Guardar favoritos sin sesión, iniciar sesión y verificar que se suman a los de la cuenta
+- [ ] Cerrar sesión y verificar que los favoritos de la cuenta no quedan en el navegador
 
 #### Direcciones de Cuenta
 
