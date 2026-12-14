@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      # El build necesita las variables presentes, no una base real:
+      # Prisma solo genera el cliente desde el schema y ninguna pagina
+      # consulta la base en tiempo de compilacion.
+      - run: cp .env.example .env
+      - run: npm run lint
+      - run: npm run type-check
+      - run: npm run build
