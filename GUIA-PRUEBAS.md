@@ -151,6 +151,8 @@ Datos adicionales para el formulario de pago:
 - [ ] Listar pedidos
 - [ ] Ver detalle de un pedido
 - [ ] Cambiar estado del pedido
+- [ ] Cancelar un pedido y verificar que el stock vuelve al producto y al talle
+- [ ] Reactivar un pedido cancelado y verificar que el stock se vuelve a descontar
 
 #### Usuarios
 

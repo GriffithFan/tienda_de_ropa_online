@@ -281,6 +281,12 @@ Variables requeridas en producción:
 - `NEXTAUTH_URL` con el dominio de producción
 - `DATABASE_URL` con la base de datos de producción
 - Credenciales de producción de MercadoPago
+- `MERCADOPAGO_WEBHOOK_SECRET`, para que el webhook valide la firma
+- `CRON_SECRET`, para la tarea que libera pedidos vencidos
+
+### Reserva de stock
+
+El stock se descuenta al crear el pedido y vuelve si el pedido se cancela, se reembolsa o vence sin pagarse: 60 minutos para MercadoPago, 48 horas para transferencia y efectivo. Los vencidos se liberan al iniciar cada checkout y, como respaldo, con una tarea diaria de Vercel Cron.
 
 ---
 

@@ -134,7 +134,10 @@ export default function AdminPedidos() {
         body: JSON.stringify({ status: newStatus }),
       })
 
-      if (!res.ok) throw new Error('Error al actualizar estado')
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error || 'Error al actualizar el estado del pedido')
+      }
 
       await fetchOrders()
       
@@ -144,7 +147,7 @@ export default function AdminPedidos() {
       toast.success('Estado del pedido actualizado')
     } catch (err) {
       console.error(err)
-      toast.error('Error al actualizar el estado del pedido')
+      toast.error(err instanceof Error ? err.message : 'Error al actualizar el estado del pedido')
     } finally {
       setUpdatingStatus(false)
     }

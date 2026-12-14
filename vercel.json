@@ -7,7 +7,12 @@
       "maxDuration": 30
     }
   },
-  "crons": [],
+  "crons": [
+    {
+      "path": "/api/cron/release-orders",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

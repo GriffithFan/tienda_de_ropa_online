@@ -7,6 +7,7 @@ import {
   validateAndPriceOrder,
 } from '@/lib/order-validation';
 import { rateLimit } from '@/lib/rate-limit';
+import { releaseExpiredOrdersQuietly, reserveStock } from '@/lib/stock';
 
 const transferOrderSchema = z.object({
   paymentMethod: z.enum(['TRANSFER', 'CASH']).default('TRANSFER'),
@@ -63,34 +64,12 @@ export async function POST(request: NextRequest) {
 
     const { customer, shipping, items, paymentMethod } = validation.data;
 
+    await releaseExpiredOrdersQuietly();
+
     const order = await prisma.$transaction(async (tx) => {
       const pricedOrder = await validateAndPriceOrder(tx, items, paymentMethod);
 
-      for (const item of pricedOrder.items) {
-        const productUpdate = await tx.product.updateMany({
-          where: { id: item.productId, stock: { gte: item.quantity } },
-          data: { stock: { decrement: item.quantity } },
-        });
-
-        if (productUpdate.count !== 1) {
-          throw new OrderValidationError(`Stock insuficiente para ${item.name}`);
-        }
-
-        if (item.stockSource === 'size') {
-          const sizeUpdate = await tx.productSize.updateMany({
-            where: {
-              productId: item.productId,
-              size: item.size,
-              stock: { gte: item.quantity },
-            },
-            data: { stock: { decrement: item.quantity } },
-          });
-
-          if (sizeUpdate.count !== 1) {
-            throw new OrderValidationError(`Stock insuficiente para ${item.name}`);
-          }
-        }
-      }
+      await reserveStock(tx, pricedOrder.items);
 
       return tx.order.create({
         data: {

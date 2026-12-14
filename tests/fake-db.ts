@@ -12,63 +12,100 @@ export interface FakeProduct {
   sizes: { size: string; stock: number }[];
 }
 
-type Data = Record<string, unknown>;
-type StockUpdate = { data: { stock: { decrement: number } } };
+export type Data = Record<string, unknown>;
+export interface FakeOrderItem {
+  orderId: string;
+  productId: string;
+  name: string;
+  size: string;
+  quantity: number;
+}
+
+type Comparable = number | Date;
+
+const OPERATORS: Record<string, (value: unknown, expected: never) => boolean> = {
+  gte: (value, expected) => value != null && (value as Comparable) >= (expected as Comparable),
+  lt: (value, expected) => value != null && (value as Comparable) < (expected as Comparable),
+  in: (value, expected: unknown[]) => expected.includes(value),
+  notIn: (value, expected: unknown[]) => !expected.includes(value),
+  not: (value, expected) => value !== expected,
+};
+
+/** Los filtros de Prisma que usa la app. Un operador desconocido hace fallar la prueba. */
+function matches(row: object, where: Data): boolean {
+  return Object.entries(where).every(([key, condition]) => {
+    if (key === 'AND') return (condition as Data[]).every((w) => matches(row, w));
+    if (key === 'OR') return (condition as Data[]).some((w) => matches(row, w));
+    const value = (row as Data)[key];
+    if (condition === null || typeof condition !== 'object') return value === condition;
+    return Object.entries(condition).every(([op, expected]) => {
+      if (!OPERATORS[op]) throw new Error(`Operador no soportado en fake-db: ${op}`);
+      return OPERATORS[op](value, expected as never);
+    });
+  });
+}
+
+function updateRows(rows: object[], data: Data) {
+  for (const row of rows as Data[]) {
+    for (const [key, value] of Object.entries(data)) {
+      const change = value as { increment?: number; decrement?: number } | null;
+      if (change?.increment !== undefined) row[key] = (row[key] as number) + change.increment;
+      else if (change?.decrement !== undefined) row[key] = (row[key] as number) - change.decrement;
+      else row[key] = value;
+    }
+  }
+  return { count: rows.length };
+}
 
 export function createFakeDb() {
-  const state = { products: [] as FakeProduct[], orders: [] as Data[] };
+  const state = {
+    products: [] as FakeProduct[],
+    orders: [] as Data[],
+    orderItems: [] as FakeOrderItem[],
+  };
 
-  const decrement = (row: { stock: number } | undefined, min: number, by: number) => {
-    if (!row || row.stock < min) return { count: 0 };
-    row.stock -= by;
-    return { count: 1 };
+  const sizesOf = (where: Data) => {
+    const { productId, ...rest } = where;
+    const sizes = state.products.find((p) => p.id === productId)?.sizes ?? [];
+    return sizes.filter((s) => matches(s, rest));
   };
 
   const db = {
     product: {
-      findMany: async ({ where }: { where: { id: { in: string[] }; isActive: boolean } }) =>
-        structuredClone(
-          state.products.filter(
-            (p) => where.id.in.includes(p.id) && p.isActive === where.isActive
-          )
-        ),
-      updateMany: async ({
-        where,
-        data,
-      }: StockUpdate & { where: { id: string; stock: { gte: number } } }) =>
-        decrement(
-          state.products.find((p) => p.id === where.id),
-          where.stock.gte,
-          data.stock.decrement
-        ),
+      findMany: async ({ where }: { where: Data }) =>
+        structuredClone(state.products.filter((p) => matches(p, where))),
+      updateMany: async ({ where, data }: { where: Data; data: Data }) =>
+        updateRows(state.products.filter((p) => matches(p, where)), data),
     },
     productSize: {
-      updateMany: async ({
-        where,
-        data,
-      }: StockUpdate & {
-        where: { productId: string; size: string; stock: { gte: number } };
-      }) =>
-        decrement(
-          state.products
-            .find((p) => p.id === where.productId)
-            ?.sizes.find((s) => s.size === where.size),
-          where.stock.gte,
-          data.stock.decrement
-        ),
+      count: async ({ where }: { where: Data }) => sizesOf(where).length,
+      updateMany: async ({ where, data }: { where: Data; data: Data }) =>
+        updateRows(sizesOf(where), data),
+    },
+    orderItem: {
+      findMany: async ({ where }: { where: Data }) =>
+        structuredClone(state.orderItems.filter((i) => matches(i, where))),
     },
     order: {
       create: async ({ data }: { data: Data }) => {
-        const order = { status: 'PENDING', paymentStatus: 'PENDING', ...data };
+        const { items, ...fields } = data as Data & { items: { create: FakeOrderItem[] } };
+        const id = `o${state.orders.length + 1}`;
+        const order = { id, status: 'PENDING', paymentStatus: 'PENDING', ...fields };
         state.orders.push(order);
+        state.orderItems.push(...items.create.map((item) => ({ ...item, orderId: id })));
         return order;
       },
-      findUnique: async ({ where }: { where: { orderNumber: string } }) =>
-        structuredClone(state.orders.find((o) => o.orderNumber === where.orderNumber) ?? null),
-      update: async ({ where, data }: { where: { orderNumber: string }; data: Data }) => {
-        const order = state.orders.find((o) => o.orderNumber === where.orderNumber);
+      findUnique: async ({ where }: { where: Data }) =>
+        structuredClone(state.orders.find((o) => matches(o, where)) ?? null),
+      findMany: async ({ where, take }: { where: Data; take?: number }) =>
+        structuredClone(state.orders.filter((o) => matches(o, where)).slice(0, take)),
+      updateMany: async ({ where, data }: { where: Data; data: Data }) =>
+        updateRows(state.orders.filter((o) => matches(o, where)), data),
+      update: async ({ where, data }: { where: Data; data: Data }) => {
+        const order = state.orders.find((o) => matches(o, where));
         if (!order) throw new Error('Orden no encontrada');
-        return Object.assign(order, data);
+        updateRows([order], data);
+        return order;
       },
     },
     // Como Postgres: si la transaccion falla, se vuelve al estado anterior.
