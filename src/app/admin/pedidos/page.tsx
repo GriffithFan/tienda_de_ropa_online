@@ -21,11 +21,8 @@ interface OrderItem {
   price: number
   size: string | null
   color: string | null
-  product: {
-    id: string
-    name: string
-    images: string[]
-  }
+  name: string
+  image: string | null
 }
 
 interface Order {
@@ -36,23 +33,23 @@ interface Order {
   shippingMethod: string
   subtotal: number
   shippingCost: number
+  discount: number
+  couponCode: string | null
   total: number
   notes: string | null
   createdAt: string
   updatedAt: string
-  user: {
-    id: string
-    name: string | null
-    email: string
-  }
+  customerName: string
+  customerEmail: string
+  customerPhone: string | null
   shippingAddress: {
-    firstName: string
-    lastName: string
-    address: string
+    street: string
+    number: string
+    floor?: string
+    apartment?: string
     city: string
     province: string
     postalCode: string
-    phone: string
   } | null
   items: OrderItem[]
 }
@@ -64,6 +61,7 @@ const statusColors: Record<string, string> = {
   SHIPPED: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
   DELIVERED: 'bg-green-500/20 text-green-400 border-green-500/30',
   CANCELLED: 'bg-red-500/20 text-red-400 border-red-500/30',
+  REFUNDED: 'bg-zinc-700 text-zinc-300 border-zinc-600',
 }
 
 const statusLabels: Record<string, string> = {
@@ -73,6 +71,7 @@ const statusLabels: Record<string, string> = {
   SHIPPED: 'Enviado',
   DELIVERED: 'Entregado',
   CANCELLED: 'Cancelado',
+  REFUNDED: 'Reembolsado',
 }
 
 const statusIcons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -82,6 +81,7 @@ const statusIcons: Record<string, React.ComponentType<{ className?: string }>> =
   SHIPPED: Truck,
   DELIVERED: CheckCircle,
   CANCELLED: XCircle,
+  REFUNDED: XCircle,
 }
 
 const paymentMethodLabels: Record<string, string> = {
@@ -247,10 +247,10 @@ export default function AdminPedidos() {
                       </td>
                       <td className="px-5 py-4">
                         <p className="text-sm text-white">
-                          {order.user.name || 'Sin nombre'}
+                          {order.customerName}
                         </p>
                         <p className="text-xs text-zinc-500">
-                          {order.user.email}
+                          {order.customerEmail}
                         </p>
                       </td>
                       <td className="px-5 py-4">
@@ -348,11 +348,16 @@ export default function AdminPedidos() {
                   </h3>
                   <div className="bg-zinc-800/50 rounded-lg p-4 space-y-2">
                     <p className="text-sm text-white">
-                      {selectedOrder.user.name || 'Sin nombre'}
+                      {selectedOrder.customerName}
                     </p>
                     <p className="text-sm text-zinc-400">
-                      {selectedOrder.user.email}
+                      {selectedOrder.customerEmail}
                     </p>
+                    {selectedOrder.customerPhone && (
+                      <p className="text-sm text-zinc-400">
+                        Tel: {selectedOrder.customerPhone}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -363,19 +368,15 @@ export default function AdminPedidos() {
                     </h3>
                     <div className="bg-zinc-800/50 rounded-lg p-4 space-y-1">
                       <p className="text-sm text-white">
-                        {selectedOrder.shippingAddress.firstName} {selectedOrder.shippingAddress.lastName}
-                      </p>
-                      <p className="text-sm text-zinc-400">
-                        {selectedOrder.shippingAddress.address}
+                        {selectedOrder.shippingAddress.street} {selectedOrder.shippingAddress.number}
+                        {selectedOrder.shippingAddress.floor && `, piso ${selectedOrder.shippingAddress.floor}`}
+                        {selectedOrder.shippingAddress.apartment && `, depto ${selectedOrder.shippingAddress.apartment}`}
                       </p>
                       <p className="text-sm text-zinc-400">
                         {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.province}
                       </p>
                       <p className="text-sm text-zinc-400">
                         CP: {selectedOrder.shippingAddress.postalCode}
-                      </p>
-                      <p className="text-sm text-zinc-400">
-                        Tel: {selectedOrder.shippingAddress.phone}
                       </p>
                     </div>
                   </div>
@@ -391,10 +392,10 @@ export default function AdminPedidos() {
                   {selectedOrder.items.map((item) => (
                     <div key={item.id} className="flex items-center gap-4 p-4">
                       <div className="w-16 h-16 bg-zinc-700 rounded-lg overflow-hidden flex-shrink-0 relative">
-                        {item.product.images[0] ? (
+                        {item.image ? (
                           <Image
-                            src={item.product.images[0]}
-                            alt={item.product.name}
+                            src={item.image}
+                            alt={item.name}
                             fill
                             className="object-cover"
                             sizes="64px"
@@ -407,7 +408,7 @@ export default function AdminPedidos() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-white truncate">
-                          {item.product.name}
+                          {item.name}
                         </p>
                         <div className="flex items-center gap-2 mt-1 text-xs text-zinc-500">
                           {item.size && <span>Talla: {item.size}</span>}
@@ -460,6 +461,14 @@ export default function AdminPedidos() {
                         {selectedOrder.shippingCost === 0 ? 'Gratis' : `$${selectedOrder.shippingCost.toLocaleString()}`}
                       </span>
                     </div>
+                    {selectedOrder.discount > 0 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-zinc-400">
+                          {selectedOrder.couponCode ? `Cupon ${selectedOrder.couponCode}` : 'Descuento'}
+                        </span>
+                        <span className="text-white">-${selectedOrder.discount.toLocaleString()}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-sm font-medium pt-2 border-t border-zinc-700">
                       <span className="text-white">Total</span>
                       <span className="text-white">${selectedOrder.total.toLocaleString()}</span>

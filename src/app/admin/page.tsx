@@ -23,12 +23,12 @@ interface Stats {
     total: number
     status: string
     createdAt: string
-    user: { name: string; email: string }
+    customerName: string
   }>
   topProducts: Array<{
-    id: string
-    name: string
-    _count: { orderItems: number }
+    productId: string
+    product?: { name: string }
+    _sum: { quantity: number | null }
   }>
   ordersByStatus: Record<string, number>
 }
@@ -40,6 +40,7 @@ const statusColors: Record<string, string> = {
   SHIPPED: 'bg-cyan-500/20 text-cyan-400',
   DELIVERED: 'bg-green-500/20 text-green-400',
   CANCELLED: 'bg-red-500/20 text-red-400',
+  REFUNDED: 'bg-zinc-700 text-zinc-300',
 }
 
 const statusLabels: Record<string, string> = {
@@ -49,6 +50,7 @@ const statusLabels: Record<string, string> = {
   SHIPPED: 'Enviado',
   DELIVERED: 'Entregado',
   CANCELLED: 'Cancelado',
+  REFUNDED: 'Reembolsado',
 }
 
 export default function AdminDashboard() {
@@ -198,7 +200,7 @@ export default function AdminDashboard() {
                         {order.orderNumber}
                       </p>
                       <p className="text-xs text-zinc-500 mt-0.5">
-                        {order.user.name || order.user.email}
+                        {order.customerName}
                       </p>
                     </div>
                     <div className="text-right">
@@ -290,20 +292,20 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody className="divide-y divide-zinc-800">
                   {stats.topProducts.map((product, index) => (
-                    <tr key={product.id} className="hover:bg-zinc-800/50 transition-colors">
+                    <tr key={product.productId} className="hover:bg-zinc-800/50 transition-colors">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <span className="text-sm font-medium text-zinc-500">
                             #{index + 1}
                           </span>
                           <span className="text-sm text-white">
-                            {product.name}
+                            {product.product?.name || 'Producto eliminado'}
                           </span>
                         </div>
                       </td>
                       <td className="px-5 py-4 text-right">
                         <span className="text-sm text-white">
-                          {product._count.orderItems}
+                          {product._sum.quantity || 0}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right">
