@@ -19,6 +19,7 @@ import {
   Building2,
   Banknote,
 } from 'lucide-react';
+import { PaymentLogos } from '@/components/layout';
 import { useCartStore } from '@/store';
 import { formatPrice, cn } from '@/lib/utils';
 import { PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
@@ -895,6 +896,9 @@ function PaymentStep({
                 <p className="text-sm text-accent-muted mt-1">
                   {option.description}
                 </p>
+                {option.id === 'mercadopago' && (
+                  <PaymentLogos className="mt-3" only={['visa', 'mastercard', 'amex', 'mercadopago']} />
+                )}
               </div>
             </label>
           ))}

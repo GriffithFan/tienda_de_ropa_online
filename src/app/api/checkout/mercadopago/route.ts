@@ -151,7 +151,8 @@ export async function POST(request: NextRequest) {
             quantity: item.quantity,
             unit_price: item.price,
             currency_id: 'ARS' as const,
-            picture_url: item.image,
+            // Las fotos propias se guardan como ruta local; MercadoPago necesita la URL completa.
+            picture_url: item.image?.startsWith('/') ? `${baseUrl}${item.image}` : item.image,
           })),
       payer: {
         name: customer.firstName,
