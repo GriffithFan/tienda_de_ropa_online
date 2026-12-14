@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import Link from 'next/link';
-import { announcements } from '@/data/products';
+import { announcements } from '@/data/home';
 
 /**
  * Cinta de anuncios animada que se desplaza horizontalmente

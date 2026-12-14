@@ -33,9 +33,9 @@ export const SITE_CONFIG = {
 export const SHIPPING_CONFIG = {
   freeShippingThreshold: 150000,
   carriers: [
-    { id: 'andreani', name: 'Andreani', logo: '/images/carriers/andreani.png' },
-    { id: 'correo-argentino', name: 'Correo Argentino', logo: '/images/carriers/correo-argentino.png' },
-    { id: 'oca', name: 'OCA', logo: '/images/carriers/oca.png' },
+    { id: 'andreani', name: 'Andreani', logo: null },
+    { id: 'correo-argentino', name: 'Correo Argentino', logo: '/icons/shipping/correo-argentino-seeklogo.svg' },
+    { id: 'oca', name: 'OCA', logo: '/icons/shipping/correo-oca-seeklogo.svg' },
   ],
   estimatedDays: {
     caba: '24-48 hs',
@@ -49,11 +49,11 @@ export const PAYMENT_CONFIG = {
   cashDiscount: 30,
   installments: [3, 6],
   methods: [
-    { id: 'mercadopago', name: 'MercadoPago', icon: 'mercadopago' },
-    { id: 'visa', name: 'Visa', icon: 'visa' },
-    { id: 'mastercard', name: 'Mastercard', icon: 'mastercard' },
-    { id: 'amex', name: 'American Express', icon: 'amex' },
-    { id: 'transfer', name: 'Transferencia Bancaria', icon: 'bank' },
+    { id: 'visa', name: 'Visa', logo: '/icons/payment/visa.svg' },
+    { id: 'mastercard', name: 'Mastercard', logo: '/icons/payment/mastercard.svg' },
+    { id: 'amex', name: 'American Express', logo: '/icons/payment/amex.svg' },
+    { id: 'mercadopago', name: 'Mercado Pago', logo: '/icons/payment/mercadopago.svg' },
+    { id: 'transfer', name: 'Transferencia bancaria', logo: '/icons/payment/transfer.svg' },
   ],
   transferInfo: {
     bank: 'Banco Galicia',
@@ -67,10 +67,10 @@ export const PAYMENT_CONFIG = {
 export const CATEGORIES = [
   { id: 'remeras', slug: 'remeras', name: 'Remeras', icon: 'shirt' },
   { id: 'hoodies', slug: 'hoodies', name: 'Hoodies', icon: 'hoodie' },
-  { id: 'pants', slug: 'pants-shorts', name: 'Pants & Shorts', icon: 'pants' },
+  { id: 'pants', slug: 'pants', name: 'Pants', icon: 'pants' },
+  { id: 'shorts', slug: 'shorts', name: 'Shorts', icon: 'shorts' },
   { id: 'accesorios', slug: 'accesorios', name: 'Accesorios', icon: 'accessory' },
-  { id: 'basicos', slug: 'basicos', name: 'Basicos', icon: 'basic' },
-  { id: 'liquidacion', slug: 'liquidacion', name: 'Liquidacion', icon: 'sale' },
+  { id: 'calzado', slug: 'calzado', name: 'Calzado', icon: 'shoe' },
 ] as const;
 
 export const SIZES = {
@@ -132,10 +132,11 @@ export const FOOTER_LINKS = {
   categories: [
     { href: '/categoria/remeras', label: 'Remeras' },
     { href: '/categoria/hoodies', label: 'Hoodies' },
-    { href: '/categoria/pants-shorts', label: 'Pants & Shorts' },
+    { href: '/categoria/pants', label: 'Pants' },
+    { href: '/categoria/shorts', label: 'Shorts' },
     { href: '/categoria/accesorios', label: 'Accesorios' },
-    { href: '/categoria/basicos', label: 'Basicos' },
-    { href: '/categoria/liquidacion', label: 'Liquidacion' },
+    { href: '/categoria/calzado', label: 'Calzado' },
+    { href: '/ofertas', label: 'Ofertas' },
   ],
   info: [
     { href: '/sobre-nosotros', label: 'Sobre Nosotros' },

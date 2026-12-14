@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { SITE_CONFIG, FOOTER_LINKS, SHIPPING_CONFIG } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { PaymentLogos } from './payment-logos';
 
 /**
  * Footer principal de la aplicacion
@@ -309,19 +310,6 @@ function NewsletterForm() {
  * Seccion de medios de pago y envio
  */
 function PaymentMethods() {
-  const paymentIcons = [
-    { name: 'Visa', icon: 'visa', color: '1A1F71' },
-    { name: 'Mastercard', icon: 'mastercard', color: 'EB001B' },
-    { name: 'American Express', icon: 'americanexpress', color: '006FCF' },
-    { name: 'MercadoPago', icon: 'mercadopago', color: '00B1EA' },
-  ];
-
-  const shippingIcons = [
-    { name: 'Andreani', src: '/icons/shipping/andreani.svg' },
-    { name: 'Correo Argentino', src: '/icons/shipping/correo-argentino-seeklogo.svg' },
-    { name: 'OCA', src: '/icons/shipping/correo-oca-seeklogo.svg' },
-  ];
-
   return (
     <div className="border-t border-border">
       <div className="container-custom py-8">
@@ -329,40 +317,29 @@ function PaymentMethods() {
           {/* Medios de pago */}
           <div>
             <h4 className="text-sm font-medium mb-4">Medios de pago</h4>
-            <div className="flex flex-wrap items-center gap-2">
-              {paymentIcons.map((item) => (
-                <div
-                  key={item.name}
-                  className="w-14 h-9 flex items-center justify-center bg-white rounded p-1.5"
-                  title={item.name}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`https://cdn.simpleicons.org/${item.icon}/${item.color}`}
-                    alt={item.name}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              ))}
-            </div>
+            <PaymentLogos />
           </div>
 
           {/* Medios de envio */}
           <div>
             <h4 className="text-sm font-medium mb-4">Medios de envio</h4>
             <div className="flex flex-wrap items-center gap-2">
-              {shippingIcons.map((item) => (
+              {SHIPPING_CONFIG.carriers.map((carrier) => (
                 <div
-                  key={item.name}
+                  key={carrier.id}
                   className="h-9 px-2 flex items-center justify-center bg-white rounded"
-                  title={item.name}
+                  title={carrier.name}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.src}
-                    alt={item.name}
-                    className="h-5 w-auto object-contain"
-                  />
+                  {carrier.logo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={carrier.logo}
+                      alt={carrier.name}
+                      className="h-5 w-auto object-contain"
+                    />
+                  ) : (
+                    <span className="text-xs font-bold text-neutral-900">{carrier.name}</span>
+                  )}
                 </div>
               ))}
             </div>

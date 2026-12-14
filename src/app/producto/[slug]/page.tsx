@@ -19,6 +19,7 @@ import {
 import { useCartStore, useFavoritesStore } from '@/store';
 import { formatPrice, calculateTransferPrice, cn } from '@/lib/utils';
 import { PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
+import { PaymentLogos } from '@/components/layout';
 import type { Product } from '@/types';
 
 interface ProductData {
@@ -300,6 +301,7 @@ export default function ProductPage() {
               <p className="text-accent-muted text-sm">
                 6 cuotas sin interes de {formatPrice(installmentPrice)}
               </p>
+              <PaymentLogos className="pt-2" />
             </div>
 
             <div className="divider" />
