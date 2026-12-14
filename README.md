@@ -139,6 +139,8 @@ Editar `.env` con las credenciales correspondientes:
 
 ```env
 # Base de Datos
+
+[![CI](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml/badge.svg)](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml)
 DATABASE_URL="postgresql://user:pass@host:5432/db"
 
 # NextAuth
