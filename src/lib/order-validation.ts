@@ -1,9 +1,13 @@
 import prisma from '@/lib/prisma';
-import { MAX_CART_QUANTITY, PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
+import { MAX_CART_QUANTITY, SHIPPING_CONFIG } from '@/lib/constants';
+import { findUsableCoupon } from '@/lib/coupons';
+import { OrderValidationError } from '@/lib/order-error';
+import { resolveDiscount, type OrderPaymentMethod } from '@/lib/pricing';
 
-type PrismaClientLike = Pick<typeof prisma, 'product'>;
+export { OrderValidationError };
+export type { OrderPaymentMethod };
 
-export type OrderPaymentMethod = 'MERCADOPAGO' | 'TRANSFER' | 'CASH';
+type PrismaClientLike = Pick<typeof prisma, 'product' | 'coupon'>;
 
 export interface OrderCustomerInput {
   firstName: string;
@@ -44,17 +48,11 @@ export interface ValidatedOrderItem {
   stockSource: 'size' | 'product';
 }
 
-export class OrderValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'OrderValidationError';
-  }
-}
-
 export async function validateAndPriceOrder(
   db: PrismaClientLike,
   items: OrderItemInput[],
-  paymentMethod: OrderPaymentMethod
+  paymentMethod: OrderPaymentMethod,
+  couponCode?: string
 ) {
   if (!items.length) {
     throw new OrderValidationError('El carrito esta vacio');
@@ -118,13 +116,8 @@ export async function validateAndPriceOrder(
     0
   );
   const shippingCost = subtotal >= SHIPPING_CONFIG.freeShippingThreshold ? 0 : 5000;
-  const discountPercent =
-    paymentMethod === 'TRANSFER'
-      ? PAYMENT_CONFIG.transferDiscount
-      : paymentMethod === 'CASH'
-        ? PAYMENT_CONFIG.cashDiscount
-        : 0;
-  const discount = Math.round(subtotal * (discountPercent / 100));
+  const coupon = couponCode ? await findUsableCoupon(db, couponCode, subtotal) : null;
+  const { discount, source } = resolveDiscount(subtotal, paymentMethod, coupon);
   const total = subtotal + shippingCost - discount;
 
   return {
@@ -133,6 +126,8 @@ export async function validateAndPriceOrder(
     shippingCost,
     discount,
     total,
+    // null si el descuento por medio de pago era mejor: ahi el cupon no se gasta.
+    coupon: source === 'coupon' ? coupon : null,
   };
 }
 

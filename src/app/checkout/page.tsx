@@ -22,6 +22,7 @@ import {
 import { useCartStore } from '@/store';
 import { formatPrice, cn } from '@/lib/utils';
 import { PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
+import { resolveDiscount, type CouponTerms, type OrderPaymentMethod } from '@/lib/pricing';
 
 /**
  * Schema de validacion para datos personales
@@ -52,6 +53,12 @@ type ShippingData = z.infer<typeof shippingSchema>;
 
 type CheckoutStep = 'cart' | 'shipping' | 'payment';
 
+const PAYMENT_METHODS: Record<string, OrderPaymentMethod> = {
+  mercadopago: 'MERCADOPAGO',
+  transfer: 'TRANSFER',
+  cash: 'CASH',
+};
+
 /**
  * Pagina de checkout
  * Proceso de compra en multiples pasos
@@ -64,6 +71,7 @@ export default function CheckoutPage() {
   const [selectedShipping, setSelectedShipping] = useState<string>('');
   const [selectedPayment, setSelectedPayment] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponTerms | null>(null);
 
   const items = useCartStore((state) => state.items);
   const getSubtotal = useCartStore((state) => state.getSubtotal);
@@ -71,9 +79,15 @@ export default function CheckoutPage() {
 
   const subtotal = getSubtotal();
   const shippingCost = subtotal >= SHIPPING_CONFIG.freeShippingThreshold ? 0 : 5000;
-  const discount = selectedPayment === 'transfer' 
-    ? Math.round(subtotal * (PAYMENT_CONFIG.transferDiscount / 100))
-    : 0;
+  // Si el carrito bajo del minimo, el cupon queda en pausa y no se manda.
+  const coupon =
+    appliedCoupon && subtotal >= (appliedCoupon.minPurchase ?? 0) ? appliedCoupon : null;
+  const { discount, source: discountSource } = resolveDiscount(
+    subtotal,
+    PAYMENT_METHODS[selectedPayment] ?? null,
+    coupon
+  );
+  const paymentLabel = selectedPayment === 'cash' ? 'efectivo' : 'transferencia';
   const total = subtotal + shippingCost - discount;
 
   const steps = [
@@ -117,6 +131,7 @@ export default function CheckoutPage() {
               address: shippingData,
             },
             items: checkoutItems,
+            couponCode: coupon?.code,
           }),
         });
 
@@ -161,6 +176,7 @@ export default function CheckoutPage() {
             size: item.size,
             color: item.color,
           })),
+          couponCode: coupon?.code,
         }),
       });
 
@@ -366,7 +382,11 @@ export default function CheckoutPage() {
                 </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-success">
-                    <span>Descuento transferencia</span>
+                    <span>
+                      {discountSource === 'coupon'
+                        ? `Cupon ${coupon?.code}`
+                        : `Descuento ${paymentLabel}`}
+                    </span>
                     <span>-{formatPrice(discount)}</span>
                   </div>
                 )}
@@ -379,16 +399,124 @@ export default function CheckoutPage() {
                 <span>{formatPrice(total)}</span>
               </div>
 
-              {selectedPayment === 'transfer' && (
+              {discountSource === 'payment' && (
                 <p className="text-xs text-success mt-2">
-                  Ahorraste {formatPrice(discount)} pagando por transferencia
+                  Ahorraste {formatPrice(discount)} pagando por {paymentLabel}
                 </p>
               )}
+
+              <CouponField
+                subtotal={subtotal}
+                applied={appliedCoupon}
+                onChange={setAppliedCoupon}
+                notice={getCouponNotice(appliedCoupon, coupon, discountSource, paymentLabel)}
+              />
             </div>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Explica por que un cupon aplicado no se ve reflejado en el total. */
+function getCouponNotice(
+  applied: CouponTerms | null,
+  active: CouponTerms | null,
+  source: 'payment' | 'coupon' | null,
+  paymentLabel: string
+) {
+  if (applied && !active) {
+    return `Necesitas una compra minima de ${formatPrice(applied.minPurchase ?? 0)}`;
+  }
+  if (active && source === 'payment') {
+    return `El descuento por ${paymentLabel} es mayor y no se suma: tu cupon no se gasta`;
+  }
+  return null;
+}
+
+/**
+ * Campo para aplicar o quitar un cupon
+ */
+function CouponField({
+  subtotal,
+  applied,
+  onChange,
+  notice,
+}: {
+  subtotal: number;
+  applied: CouponTerms | null;
+  onChange: (coupon: CouponTerms | null) => void;
+  notice: string | null;
+}) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsChecking(true);
+    setError('');
+    try {
+      const response = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      onChange(data.coupon);
+      setCode('');
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'No se pudo validar el cupon');
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  if (applied) {
+    return (
+      <div className="mt-6 text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span>
+            Cupon <span className="font-mono font-medium">{applied.code}</span>
+          </span>
+          <button type="button" onClick={() => onChange(null)} className="link">
+            Quitar
+          </button>
+        </div>
+        {notice && <p className="text-xs text-accent-muted mt-1">{notice}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-6 input-group">
+      <label htmlFor="coupon" className="input-label">
+        Cupon de descuento
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="coupon"
+          type="text"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          maxLength={40}
+          autoComplete="off"
+          className="flex-1 min-w-0 uppercase"
+          aria-invalid={!!error}
+          aria-describedby={error ? 'coupon-error' : undefined}
+        />
+        <button type="submit" disabled={isChecking || !code.trim()} className="btn-secondary btn-sm">
+          Aplicar
+        </button>
+      </div>
+      {error && (
+        <span id="coupon-error" role="alert" className="input-error">
+          {error}
+        </span>
+      )}
+    </form>
   );
 }
 

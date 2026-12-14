@@ -40,6 +40,7 @@ Plataforma de e-commerce completa para tienda de ropa alternativa y streetwear j
 - Checkout multi-paso: Datos, Envío, Pago, Confirmación
 - Sistema de favoritos
 - Filtros avanzados por categoría, precio, talle, color
+- Cupones de descuento con vigencia, compra mínima y límite de usos
 
 ### Pagos
 - Integración completa con MercadoPago
@@ -229,6 +230,7 @@ MercadoPago está en modo sandbox a propósito: el demo no cobra dinero real y l
 | `/admin` | Dashboard |
 | `/admin/productos` | Gestión de productos |
 | `/admin/pedidos` | Gestión de pedidos |
+| `/admin/cupones` | Gestión de cupones |
 | `/admin/usuarios` | Gestión de usuarios |
 | `/admin/categorias` | Gestión de categorías |
 
@@ -246,6 +248,7 @@ GET  /api/products/[slug]   # Detalle de producto
 ```
 POST /api/checkout/mercadopago  # Crear preferencia de pago
 POST /api/orders/transfer       # Orden por transferencia
+POST /api/coupons/validate      # Validar un cupón
 ```
 
 ### Admin (requiere autenticación)
@@ -283,6 +286,10 @@ Variables requeridas en producción:
 - Credenciales de producción de MercadoPago
 - `MERCADOPAGO_WEBHOOK_SECRET`, para que el webhook valide la firma
 - `CRON_SECRET`, para la tarea que libera pedidos vencidos
+
+### Cupones
+
+Un cupón no se suma al descuento por transferencia o efectivo: se aplica el mayor de los dos, y si gana el del medio de pago el cupón no se gasta. Si el pedido se cancela, el uso vuelve al cupón.
 
 ### Reserva de stock
 

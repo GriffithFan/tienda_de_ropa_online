@@ -7,6 +7,7 @@ import {
   OrderValidationError,
   validateAndPriceOrder,
 } from '@/lib/order-validation';
+import { redeemCoupon } from '@/lib/coupons';
 import { rateLimit } from '@/lib/rate-limit';
 import { releaseExpiredOrdersQuietly, releaseOrder, reserveStock } from '@/lib/stock';
 
@@ -48,6 +49,7 @@ const mercadoPagoOrderSchema = z.object({
       color: z.string(),
     })
   ),
+  couponCode: z.string().trim().max(40).optional(),
 });
 
 /**
@@ -79,16 +81,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { customer, shipping, items } = validation.data;
+    const { customer, shipping, items, couponCode } = validation.data;
 
     await releaseExpiredOrdersQuietly();
 
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
     const { order, pricedOrder } = await prisma.$transaction(async (tx) => {
-      const priced = await validateAndPriceOrder(tx, items, 'MERCADOPAGO');
+      const priced = await validateAndPriceOrder(tx, items, 'MERCADOPAGO', couponCode);
 
       await reserveStock(tx, priced.items);
+      if (priced.coupon) await redeemCoupon(tx, priced.coupon);
 
       const createdOrder = await tx.order.create({
         data: {
@@ -104,6 +107,7 @@ export async function POST(request: NextRequest) {
           shippingCost: priced.shippingCost,
           discount: priced.discount,
           total: priced.total,
+          couponCode: priced.coupon?.code,
           expiresAt,
           items: {
             create: priced.items.map((item) => ({
@@ -126,15 +130,29 @@ export async function POST(request: NextRequest) {
     const isLocalhost = baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1');
     const phoneParts = customer.phone.replace(/\D/g, '');
     
+    const { coupon, subtotal, discount } = pricedOrder;
+
     const preferenceBody: Record<string, unknown> = {
-      items: pricedOrder.items.map((item) => ({
-        id: item.productId,
-        title: `${item.name} - ${item.size}`,
-        quantity: item.quantity,
-        unit_price: item.price,
-        currency_id: 'ARS' as const,
-        picture_url: item.image,
-      })),
+      // Con cupon va un solo item con el importe ya descontado, para cobrar
+      // exactamente el total del pedido sin repartir centavos entre productos.
+      items: coupon
+        ? [
+            {
+              id: order.orderNumber,
+              title: `Compra KURO - cupon ${coupon.code}`,
+              quantity: 1,
+              unit_price: Number((subtotal - discount).toFixed(2)),
+              currency_id: 'ARS' as const,
+            },
+          ]
+        : pricedOrder.items.map((item) => ({
+            id: item.productId,
+            title: `${item.name} - ${item.size}`,
+            quantity: item.quantity,
+            unit_price: item.price,
+            currency_id: 'ARS' as const,
+            picture_url: item.image,
+          })),
       payer: {
         name: customer.firstName,
         surname: customer.lastName,

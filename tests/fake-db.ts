@@ -25,6 +25,7 @@ type Comparable = number | Date;
 
 const OPERATORS: Record<string, (value: unknown, expected: never) => boolean> = {
   gte: (value, expected) => value != null && (value as Comparable) >= (expected as Comparable),
+  gt: (value, expected) => value != null && (value as Comparable) > (expected as Comparable),
   lt: (value, expected) => value != null && (value as Comparable) < (expected as Comparable),
   in: (value, expected: unknown[]) => expected.includes(value),
   notIn: (value, expected: unknown[]) => !expected.includes(value),
@@ -62,6 +63,7 @@ export function createFakeDb() {
     products: [] as FakeProduct[],
     orders: [] as Data[],
     orderItems: [] as FakeOrderItem[],
+    coupons: [] as Data[],
   };
 
   const sizesOf = (where: Data) => {
@@ -81,6 +83,12 @@ export function createFakeDb() {
       count: async ({ where }: { where: Data }) => sizesOf(where).length,
       updateMany: async ({ where, data }: { where: Data; data: Data }) =>
         updateRows(sizesOf(where), data),
+    },
+    coupon: {
+      findUnique: async ({ where }: { where: Data }) =>
+        structuredClone(state.coupons.find((c) => matches(c, where)) ?? null),
+      updateMany: async ({ where, data }: { where: Data; data: Data }) =>
+        updateRows(state.coupons.filter((c) => matches(c, where)), data),
     },
     orderItem: {
       findMany: async ({ where }: { where: Data }) =>

@@ -154,6 +154,13 @@ Datos adicionales para el formulario de pago:
 - [ ] Cancelar un pedido y verificar que el stock vuelve al producto y al talle
 - [ ] Reactivar un pedido cancelado y verificar que el stock se vuelve a descontar
 
+#### Cupones
+
+- [ ] Crear un cupón desde `/admin/cupones` y aplicarlo en el checkout
+- [ ] Elegir transferencia y verificar que se aplica el descuento mayor, sin sumarse
+- [ ] Verificar el mensaje de error con un cupón vencido, agotado o por debajo de la compra mínima
+- [ ] Cancelar un pedido con cupón y verificar que el uso vuelve
+
 #### Usuarios
 
 - [ ] Listar usuarios registrados

@@ -1,9 +1,11 @@
 import type { OrderStatus, Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
-import { OrderValidationError } from '@/lib/order-validation';
+import { adjustCouponUse } from '@/lib/coupons';
+import { OrderValidationError } from '@/lib/order-error';
 
 /**
- * Regla unica: un pedido retiene stock salvo que este CANCELLED o REFUNDED.
+ * Regla unica: un pedido retiene su stock, y el uso de su cupon, salvo que este
+ * CANCELLED o REFUNDED.
  *
  * Entrar o salir de esos estados mueve el stock en la misma transaccion que
  * cambia el estado. El cambio es un updateMany condicionado al estado anterior:
@@ -30,6 +32,11 @@ function inLockOrder<T extends StockItem>(items: T[]) {
   return [...items].sort((a, b) =>
     `${a.productId}|${a.size}`.localeCompare(`${b.productId}|${b.size}`)
   );
+}
+
+async function adjustOrderCoupon(tx: Tx, id: string, change: 1 | -1) {
+  const order = await tx.order.findUnique({ where: { id }, select: { couponCode: true } });
+  if (order?.couponCode) await adjustCouponUse(tx, order.couponCode, change);
 }
 
 /** Descuenta el stock de los items. Lanza OrderValidationError si no alcanza. */
@@ -88,6 +95,7 @@ export async function releaseOrder(
       data: { stock: { increment: quantity } },
     });
   }
+  await adjustOrderCoupon(tx, where.id, -1);
   return true;
 }
 
@@ -108,6 +116,7 @@ export async function reactivateOrder(
   if (count === 0) return false;
 
   await reserveStock(tx, await tx.orderItem.findMany({ where: { orderId: where.id } }));
+  await adjustOrderCoupon(tx, where.id, 1);
   return true;
 }
 

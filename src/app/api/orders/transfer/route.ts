@@ -6,6 +6,7 @@ import {
   OrderValidationError,
   validateAndPriceOrder,
 } from '@/lib/order-validation';
+import { redeemCoupon } from '@/lib/coupons';
 import { rateLimit } from '@/lib/rate-limit';
 import { releaseExpiredOrdersQuietly, reserveStock } from '@/lib/stock';
 
@@ -40,6 +41,7 @@ const transferOrderSchema = z.object({
       color: z.string(),
     })
   ),
+  couponCode: z.string().trim().max(40).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -62,14 +64,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { customer, shipping, items, paymentMethod } = validation.data;
+    const { customer, shipping, items, paymentMethod, couponCode } = validation.data;
 
     await releaseExpiredOrdersQuietly();
 
     const order = await prisma.$transaction(async (tx) => {
-      const pricedOrder = await validateAndPriceOrder(tx, items, paymentMethod);
+      const pricedOrder = await validateAndPriceOrder(tx, items, paymentMethod, couponCode);
 
       await reserveStock(tx, pricedOrder.items);
+      if (pricedOrder.coupon) await redeemCoupon(tx, pricedOrder.coupon);
 
       return tx.order.create({
         data: {
@@ -85,6 +88,7 @@ export async function POST(request: NextRequest) {
           shippingCost: pricedOrder.shippingCost,
           discount: pricedOrder.discount,
           total: pricedOrder.total,
+          couponCode: pricedOrder.coupon?.code,
           expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
           items: {
             create: pricedOrder.items.map((item) => ({
