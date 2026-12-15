@@ -38,19 +38,19 @@ export const SHIPPING_CONFIG = {
       id: 'andreani',
       name: 'Andreani a domicilio',
       price: 5000,
-      time: '2-4 dias habiles',
+      time: '2-4 días hábiles',
       requiresAddress: true,
     },
     {
       id: 'correo-argentino',
       name: 'Correo Argentino a domicilio',
       price: 4500,
-      time: '3-5 dias habiles',
+      time: '3-5 días hábiles',
       requiresAddress: true,
     },
     {
       id: 'retiro',
-      name: 'Retiro en local (Moron)',
+      name: 'Retiro en local (Morón)',
       price: 0,
       time: 'Coordinar por WhatsApp',
       requiresAddress: false,
@@ -64,7 +64,7 @@ export const SHIPPING_CONFIG = {
   estimatedDays: {
     caba: '24-48 hs',
     gba: '48-72 hs',
-    interior: '3-7 dias',
+    interior: '3-7 días',
   },
 } as const;
 

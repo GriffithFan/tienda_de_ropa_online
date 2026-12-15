@@ -141,7 +141,7 @@ export function Footer() {
             </div>
 
             {/* Newsletter */}
-            <div>
+            <div id="newsletter" className="scroll-mt-24">
               <h3 className="font-display font-bold text-lg mb-4">Newsletter</h3>
               <p className="text-sm text-accent-muted mb-3">
                 Suscribite para recibir ofertas exclusivas.

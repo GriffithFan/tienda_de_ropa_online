@@ -142,11 +142,10 @@ export function OfertasContent({ products: saleProducts }: { products: Product[]
             ¿Querés más descuentos?
           </h2>
           <p className="text-accent-muted mb-6 max-w-lg mx-auto">
-            Suscribite a nuestro newsletter y recibí ofertas exclusivas, acceso
-            anticipado a nuevas colecciones y un 10% de descuento en tu primera
-            compra.
+            Suscribite a nuestro newsletter y recibí ofertas exclusivas y acceso
+            anticipado a nuevas colecciones.
           </p>
-          <Link href="/#newsletter" className="btn-primary">
+          <Link href="#newsletter" className="btn-primary">
             Suscribirme
           </Link>
         </div>

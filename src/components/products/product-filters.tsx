@@ -189,18 +189,27 @@ export function ProductFilters({
 
       {/* Solo en oferta */}
       <div className="flex items-center justify-between py-2">
-        <span className="text-sm font-medium">Solo ofertas</span>
+        <span className="text-sm font-medium" aria-hidden="true">
+          Solo ofertas
+        </span>
         <button
+          type="button"
+          role="switch"
+          aria-checked={filters.onSale}
+          aria-label="Solo ofertas"
           onClick={() => onFilterChange({ ...filters, onSale: !filters.onSale })}
           className={cn(
-            'w-10 h-6 rounded-full transition-colors relative',
-            filters.onSale ? 'bg-accent' : 'bg-surface-hover'
+            'w-10 h-6 rounded-full border transition-colors relative flex-shrink-0',
+            filters.onSale ? 'bg-accent border-accent' : 'bg-surface-hover border-border'
           )}
         >
+          {/* Encendido: perilla oscura sobre fondo claro; apagado: perilla gris sobre fondo oscuro */}
           <span
             className={cn(
-              'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
-              filters.onSale ? 'translate-x-5' : 'translate-x-1'
+              'absolute left-0 top-[3px] w-4 h-4 rounded-full transition-transform',
+              filters.onSale
+                ? 'translate-x-[19px] bg-background'
+                : 'translate-x-[3px] bg-accent-muted'
             )}
           />
         </button>
