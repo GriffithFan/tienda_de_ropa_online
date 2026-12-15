@@ -24,6 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  icons: { icon: '/favicon.svg' },
   title: {
     default: 'KURO - Ropa Alternativa & Japanese Streetwear',
     template: '%s | KURO',

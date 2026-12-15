@@ -42,6 +42,29 @@ interface ProductData {
 }
 
 /**
+ * Comparte el link del producto: menu nativo en el celular, copiar en la compu
+ */
+async function shareProduct(name: string) {
+  const url = window.location.href;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `${name} | KURO`, url });
+    } catch {
+      // La persona cerro el menu de compartir
+    }
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success('Link copiado');
+  } catch {
+    toast.error('No se pudo copiar el link');
+  }
+}
+
+/**
  * Pagina de detalle de producto
  * Muestra toda la informacion del producto con opciones de compra
  */
@@ -235,6 +258,7 @@ export default function ProductPage() {
                 </button>
                 <button
                   className="w-10 h-10 flex items-center justify-center rounded-lg bg-background/80 backdrop-blur-sm border border-border shadow-inner-light hover:bg-background transition-colors"
+                  onClick={() => shareProduct(product.name)}
                   aria-label="Compartir"
                 >
                   <Share2 className="w-5 h-5" />

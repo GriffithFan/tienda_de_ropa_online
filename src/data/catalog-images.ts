@@ -117,3 +117,16 @@ export const SCENE_IMAGES = {
   callejonTokyo: banner('1554797589-7241bb691973', { y: 0.62 }),
   streetwear: unsplash('1523398002811-999ca8dec234', 1000, 1000, { y: 0.42 }),
 };
+
+/**
+ * Version apaisada de una foto de Unsplash, para cabeceras anchas. Conserva el
+ * punto de foco del recorte original; las URLs de otros origenes no cambian.
+ */
+export function wideVersion(url: string, width = 1920, height = 640): string {
+  if (!url.startsWith('https://images.unsplash.com/')) return url;
+  const wide = new URL(url);
+  wide.searchParams.set('fit', 'crop');
+  wide.searchParams.set('w', String(width));
+  wide.searchParams.set('h', String(height));
+  return wide.toString();
+}

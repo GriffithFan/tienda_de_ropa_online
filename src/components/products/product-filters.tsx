@@ -77,7 +77,9 @@ export function ProductFilters({
     filters.priceRange[0] > 0 ||
     filters.priceRange[1] < 200000;
 
-  const FilterContent = () => (
+  // Variable y no componente: un componente declarado aca se remontaria en cada
+  // render y los campos de precio perderian el foco despues de cada tecla.
+  const filterContent = (
     <div className="space-y-6">
       {/* Header con contador y limpiar */}
       <div className="flex items-center justify-between">
@@ -157,6 +159,7 @@ export function ProductFilters({
             <input
               type="number"
               placeholder="Min"
+              aria-label="Precio minimo"
               value={filters.priceRange[0] || ''}
               onChange={(e) =>
                 handlePriceChange(
@@ -164,12 +167,13 @@ export function ProductFilters({
                   filters.priceRange[1]
                 )
               }
-              className="flex-1 px-3 py-2 text-sm"
+              className="flex-1 min-w-0 px-3 py-2 text-sm"
             />
             <span className="text-accent-muted">-</span>
             <input
               type="number"
               placeholder="Max"
+              aria-label="Precio maximo"
               value={filters.priceRange[1] || ''}
               onChange={(e) =>
                 handlePriceChange(
@@ -177,7 +181,7 @@ export function ProductFilters({
                   Number(e.target.value) || 200000
                 )
               }
-              className="flex-1 px-3 py-2 text-sm"
+              className="flex-1 min-w-0 px-3 py-2 text-sm"
             />
           </div>
         </div>
@@ -226,7 +230,7 @@ export function ProductFilters({
       <aside className="hidden lg:block w-64 flex-shrink-0">
         <div className="sticky top-32">
           <h2 className="font-display font-bold text-lg mb-6">Filtrar por</h2>
-          <FilterContent />
+          {filterContent}
         </div>
       </aside>
 
@@ -258,7 +262,7 @@ export function ProductFilters({
                 </button>
               </div>
               <div className="p-4">
-                <FilterContent />
+                {filterContent}
               </div>
               <div className="sticky bottom-0 p-4 border-t border-border bg-background">
                 <button

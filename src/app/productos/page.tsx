@@ -178,7 +178,7 @@ function ProductsContent() {
 
       {/* Contenido principal */}
       <div className="container-custom py-8 lg:py-10">
-        <div className="flex gap-8">
+        <div className="flex flex-col lg:flex-row lg:gap-8">
           {/* Filtros - Desktop */}
           <ProductFilters
             filters={filters}
@@ -190,11 +190,11 @@ function ProductsContent() {
           <div className="flex-1 min-w-0">
             {/* Barra superior con ordenamiento */}
             <div className="flex items-center justify-between gap-4 mb-6 pb-4 border-b border-border">
-              <p className="text-sm text-accent-muted">
+              <p className="text-sm text-accent-muted whitespace-nowrap">
                 {loading ? 'Cargando...' : `${totalProducts} producto${totalProducts !== 1 ? 's' : ''}`}
               </p>
               <div className="flex items-center gap-3">
-                <label htmlFor="sort" className="text-sm text-accent-muted">
+                <label htmlFor="sort" className="sr-only sm:not-sr-only text-sm text-accent-muted">
                   Ordenar por:
                 </label>
                 <select

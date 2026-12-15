@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import Image from 'next/image';
 import Link from 'next/link';
+import { CATEGORY_IMAGES, wideVersion } from '@/data/catalog-images';
 import { ProductGrid, ProductFilters } from '@/components/products';
 import type { FilterState, Product } from '@/types';
 
@@ -11,6 +13,7 @@ interface CategoryData {
   name: string;
   slug: string;
   description?: string;
+  image?: string | null;
 }
 
 interface ApiProduct {
@@ -40,6 +43,7 @@ export default function CategoryPage() {
   const slug = params.slug as string;
 
   const [category, setCategory] = useState<CategoryData | null>(null);
+  const [categoryLoaded, setCategoryLoaded] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -118,21 +122,6 @@ export default function CategoryPage() {
           updatedAt: p.createdAt,
         }));
 
-        // Extraer categoría del primer producto o buscarla
-        if (mappedProducts.length > 0 && mappedProducts[0].category) {
-          setCategory(mappedProducts[0].category as CategoryData);
-        } else {
-          // Buscar la categoría por slug (solo si no tenemos productos)
-          const catResponse = await fetch('/api/categories');
-          if (catResponse.ok) {
-            const catData = await catResponse.json();
-            const foundCat = catData.categories?.find((c: CategoryData) => c.slug === slug);
-            if (foundCat) {
-              setCategory(foundCat);
-            }
-          }
-        }
-        
         if (append) {
           setProducts(prev => [...prev, ...mappedProducts]);
         } else {
@@ -152,6 +141,28 @@ export default function CategoryPage() {
     fetchData(1, false);
   }, [fetchData]);
 
+  // Nombre, descripcion y foto de la categoria; no dependen de los filtros
+  useEffect(() => {
+    let active = true;
+    setCategoryLoaded(false);
+
+    fetch('/api/categories')
+      .then((response) => (response.ok ? response.json() : { categories: [] }))
+      .then((data: { categories?: CategoryData[] }) => {
+        if (!active) return;
+        setCategory(data.categories?.find((c) => c.slug === slug) ?? null);
+      })
+      .catch(() => active && setCategory(null))
+      .finally(() => active && setCategoryLoaded(true));
+
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  const categoryImage = category?.image || CATEGORY_IMAGES[slug];
+  const heroImage = categoryImage ? wideVersion(categoryImage) : undefined;
+
   const loadMore = () => {
     const nextPage = page + 1;
     setPage(nextPage);
@@ -160,7 +171,7 @@ export default function CategoryPage() {
 
   const hasMore = products.length < totalProducts;
 
-  if (loading && products.length === 0) {
+  if ((loading && products.length === 0) || !categoryLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent"></div>
@@ -168,7 +179,7 @@ export default function CategoryPage() {
     );
   }
 
-  if (!category && !loading && products.length === 0) {
+  if (!category && products.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -187,8 +198,21 @@ export default function CategoryPage() {
   return (
     <div className="min-h-screen">
       {/* Header de la categoria */}
-      <div className="bg-surface border-b border-border">
-        <div className="container-custom py-8">
+      <div className="relative isolate overflow-hidden bg-surface border-b border-border">
+        {heroImage && (
+          <>
+            <Image
+              src={heroImage}
+              alt=""
+              fill
+              priority
+              className="-z-10 object-cover object-center"
+              sizes="100vw"
+            />
+            <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(9,8,7,0.95)_0%,rgba(9,8,7,0.75)_45%,rgba(9,8,7,0.35)_100%)]" />
+          </>
+        )}
+        <div className={heroImage ? 'container-custom py-14 lg:py-20' : 'container-custom py-8'}>
           {/* Breadcrumb */}
           <nav className="text-sm text-accent-muted mb-4">
             <Link href="/" className="hover:text-accent">
@@ -213,7 +237,7 @@ export default function CategoryPage() {
 
       {/* Contenido principal */}
       <div className="container-custom py-8">
-        <div className="flex gap-8">
+        <div className="flex flex-col lg:flex-row lg:gap-8">
           {/* Filtros */}
           <ProductFilters
             filters={filters}
@@ -225,11 +249,11 @@ export default function CategoryPage() {
           <div className="flex-1 min-w-0">
             {/* Barra superior con ordenamiento */}
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
-              <p className="text-sm text-accent-muted">
+              <p className="text-sm text-accent-muted whitespace-nowrap">
                 {loading ? 'Cargando...' : `${totalProducts} producto${totalProducts !== 1 ? 's' : ''}`}
               </p>
               <div className="flex items-center gap-3">
-                <label htmlFor="sort" className="text-sm text-accent-muted">
+                <label htmlFor="sort" className="sr-only sm:not-sr-only text-sm text-accent-muted">
                   Ordenar por:
                 </label>
                 <select

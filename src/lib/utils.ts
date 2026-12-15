@@ -101,3 +101,8 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Rutas del panel de administracion, que no llevan el header ni el footer de la tienda */
+export function isAdminRoute(pathname: string | null): boolean {
+  return pathname === '/admin' || Boolean(pathname?.startsWith('/admin/'));
+}
