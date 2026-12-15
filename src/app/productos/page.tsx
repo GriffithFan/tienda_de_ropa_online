@@ -63,6 +63,10 @@ function ProductsContent() {
         params.set('featured', 'true');
       }
 
+      if (initialFilter === 'new') {
+        params.set('isNew', 'true');
+      }
+
       const response = await fetch(`/api/products?${params.toString()}`);
       const data = await response.json();
       

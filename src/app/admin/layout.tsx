@@ -86,7 +86,7 @@ export default function AdminLayout({
           {/* Logo */}
           <div className="flex items-center justify-between h-16 px-4 border-b border-zinc-800">
             <Link href="/admin" className="text-xl font-bold text-white">
-              UNDER Admin
+              KURO Admin
             </Link>
             <button 
               className="lg:hidden text-zinc-400 hover:text-white"
