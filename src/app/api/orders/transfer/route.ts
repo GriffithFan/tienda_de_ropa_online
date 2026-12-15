@@ -8,6 +8,7 @@ import {
 } from '@/lib/order-validation';
 import { redeemCoupon } from '@/lib/coupons';
 import { rateLimit } from '@/lib/rate-limit';
+import { getCheckoutUserId } from '@/lib/session-user';
 import { releaseExpiredOrdersQuietly, reserveStock } from '@/lib/stock';
 
 const transferOrderSchema = z.object({
@@ -68,8 +69,12 @@ export async function POST(request: NextRequest) {
 
     await releaseExpiredOrdersQuietly();
 
+    const userId = await getCheckoutUserId();
     const order = await prisma.$transaction(async (tx) => {
-      const pricedOrder = await validateAndPriceOrder(tx, items, paymentMethod, couponCode);
+      const pricedOrder = await validateAndPriceOrder(tx, items, paymentMethod, {
+        shipping,
+        couponCode,
+      });
 
       await reserveStock(tx, pricedOrder.items);
       if (pricedOrder.coupon) await redeemCoupon(tx, pricedOrder.coupon);
@@ -77,6 +82,7 @@ export async function POST(request: NextRequest) {
       return tx.order.create({
         data: {
           orderNumber: createOrderNumber(paymentMethod === 'TRANSFER' ? 'TF' : 'EF'),
+          userId,
           customerEmail: customer.email,
           customerName: `${customer.firstName} ${customer.lastName}`,
           customerPhone: customer.phone,

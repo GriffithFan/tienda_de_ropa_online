@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search')?.trim().slice(0, 80);
     const featured = searchParams.get('featured');
     const onSale = searchParams.get('onSale');
+    const isNew = searchParams.get('isNew');
     const slugs = searchParams.get('slugs');
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
     const limit = Math.min(48, Math.max(1, parseInt(searchParams.get('limit') || '12')));
@@ -86,6 +87,10 @@ export async function GET(request: NextRequest) {
 
     if (onSale === 'true') {
       where.isOnSale = true;
+    }
+
+    if (isNew === 'true') {
+      where.isNew = true;
     }
 
     let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };

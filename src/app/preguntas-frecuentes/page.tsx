@@ -4,7 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, HelpCircle, Search } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatPrice } from '@/lib/utils';
+import { PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
+
+const deliveryPrices = SHIPPING_CONFIG.methods
+  .filter((method) => method.requiresAddress)
+  .map((method) => method.price);
+const { estimatedDays } = SHIPPING_CONFIG;
 
 /**
  * Pagina de Preguntas Frecuentes
@@ -51,13 +57,13 @@ export default function FAQPage() {
           id: 'pago-1',
           question: '¿Qué medios de pago aceptan?',
           answer:
-            'Aceptamos tarjetas de crédito y débito (via MercadoPago), transferencia bancaria (10% de descuento), efectivo al retirar (10% de descuento), y Rapipago/Pago Fácil.',
+            `Aceptamos tarjetas de crédito y débito (via MercadoPago), transferencia bancaria (${PAYMENT_CONFIG.transferDiscount}% de descuento), efectivo al retirar en el local (${PAYMENT_CONFIG.cashDiscount}% de descuento), y Rapipago/Pago Fácil.`,
         },
         {
           id: 'pago-2',
           question: '¿Puedo pagar en cuotas?',
           answer:
-            'Sí, a través de MercadoPago podés pagar en hasta 12 cuotas con tarjeta de crédito. Las cuotas sin interés dependen de las promociones vigentes.',
+            `Sí: pagando con MercadoPago tenés ${PAYMENT_CONFIG.installments.join(' y ')} cuotas sin interés con todas las tarjetas de crédito.`,
         },
         {
           id: 'pago-3',
@@ -86,13 +92,13 @@ export default function FAQPage() {
           id: 'envio-2',
           question: '¿Cuánto tarda en llegar mi pedido?',
           answer:
-            'Los tiempos estimados son: CABA y GBA 2-4 días hábiles, Interior 4-7 días hábiles. Pueden variar según disponibilidad y zona.',
+            `Una vez despachado: CABA ${estimatedDays.caba}, GBA ${estimatedDays.gba} e interior ${estimatedDays.interior}. Pueden variar según el correo y la zona.`,
         },
         {
           id: 'envio-3',
           question: '¿El envío es gratis?',
           answer:
-            'Sí, el envío es gratis en compras superiores a $50.000. Para montos menores, el costo se calcula según tu ubicación.',
+            `Sí, en compras desde ${formatPrice(SHIPPING_CONFIG.freeShippingThreshold)}. Para montos menores, el envío a domicilio cuesta entre ${formatPrice(Math.min(...deliveryPrices))} y ${formatPrice(Math.max(...deliveryPrices))} según el correo, y el retiro en local es gratis.`,
         },
         {
           id: 'envio-4',

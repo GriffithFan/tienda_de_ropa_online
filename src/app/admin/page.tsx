@@ -1,22 +1,28 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { 
-  Package, 
-  ShoppingCart, 
-  DollarSign, 
+import {
+  Package,
+  ShoppingCart,
+  DollarSign,
   Users,
   TrendingUp,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  type LucideIcon,
 } from 'lucide-react'
 import Link from 'next/link'
 
 interface Stats {
   totalOrders: number
-  totalRevenue: number
   totalProducts: number
   totalUsers: number
+  pendingOrders: number
+  monthlyRevenue: number
+  revenueGrowth: number | null
+  monthlyOrders: number
+  ordersGrowth: number | null
+  lowStockProducts: Array<{ id: string }>
   recentOrders: Array<{
     id: string
     orderNumber: string
@@ -87,7 +93,7 @@ export default function AdminDashboard() {
     return (
       <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-6 text-center">
         <p className="text-red-400">{error}</p>
-        <button 
+        <button
           onClick={() => window.location.reload()}
           className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
         >
@@ -99,34 +105,38 @@ export default function AdminDashboard() {
 
   if (!stats) return null
 
-  const statCards = [
+  const statCards: Array<{
+    title: string
+    value: string
+    icon: LucideIcon
+    detail: string
+    growth?: number | null
+  }> = [
     {
-      title: 'Ingresos totales',
-      value: `$${(stats.totalRevenue || 0).toLocaleString()}`,
+      title: 'Ingresos del mes',
+      value: `$${stats.monthlyRevenue.toLocaleString('es-AR')}`,
       icon: DollarSign,
-      change: '+12.5%',
-      positive: true,
+      detail: 'Pagos aprobados',
+      growth: stats.revenueGrowth,
     },
     {
-      title: 'Pedidos',
-      value: (stats.totalOrders || 0).toString(),
+      title: 'Pedidos del mes',
+      value: stats.monthlyOrders.toString(),
       icon: ShoppingCart,
-      change: '+8.2%',
-      positive: true,
+      detail: `${stats.totalOrders} en total, ${stats.pendingOrders} pendientes`,
+      growth: stats.ordersGrowth,
     },
     {
-      title: 'Productos',
-      value: (stats.totalProducts || 0).toString(),
+      title: 'Productos activos',
+      value: stats.totalProducts.toString(),
       icon: Package,
-      change: '0%',
-      positive: true,
+      detail: `${stats.lowStockProducts.length} con 10 unidades o menos`,
     },
     {
-      title: 'Usuarios',
-      value: (stats.totalUsers || 0).toString(),
+      title: 'Clientes',
+      value: stats.totalUsers.toString(),
       icon: Users,
-      change: '+15.3%',
-      positive: true,
+      detail: 'Cuentas registradas',
     },
   ]
 
@@ -153,20 +163,26 @@ export default function AdminDashboard() {
                 <div className="p-2 bg-zinc-800 rounded-lg">
                   <Icon className="w-5 h-5 text-zinc-400" />
                 </div>
-                <div className={`flex items-center gap-1 text-sm ${
-                  stat.positive ? 'text-green-400' : 'text-red-400'
-                }`}>
-                  {stat.positive ? (
-                    <ArrowUpRight className="w-4 h-4" />
-                  ) : (
-                    <ArrowDownRight className="w-4 h-4" />
-                  )}
-                  <span>{stat.change}</span>
-                </div>
+                {stat.growth != null && (
+                  <div
+                    className={`flex items-center gap-1 text-sm ${
+                      stat.growth >= 0 ? 'text-green-400' : 'text-red-400'
+                    }`}
+                    title="Contra el mes anterior"
+                  >
+                    {stat.growth >= 0 ? (
+                      <ArrowUpRight className="w-4 h-4" />
+                    ) : (
+                      <ArrowDownRight className="w-4 h-4" />
+                    )}
+                    <span>{Math.abs(stat.growth)}%</span>
+                  </div>
+                )}
               </div>
               <div className="mt-4">
                 <p className="text-2xl font-bold text-white">{stat.value}</p>
                 <p className="text-sm text-zinc-500 mt-1">{stat.title}</p>
+                <p className="text-xs text-zinc-600 mt-1">{stat.detail}</p>
               </div>
             </div>
           )
@@ -205,7 +221,7 @@ export default function AdminDashboard() {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium text-white">
-                        ${order.total.toLocaleString()}
+                        ${order.total.toLocaleString('es-AR')}
                       </p>
                       <span className={`inline-block px-2 py-0.5 text-xs rounded-full mt-1 ${
                         statusColors[order.status] || 'bg-zinc-700 text-zinc-300'
@@ -226,14 +242,17 @@ export default function AdminDashboard() {
             <h2 className="text-lg font-semibold text-white">Estado de pedidos</h2>
           </div>
           <div className="p-5 space-y-4">
-            {Object.entries(stats.ordersByStatus).length === 0 ? (
+            {stats.totalOrders === 0 ? (
               <div className="text-center text-zinc-500">
                 No hay datos de pedidos
               </div>
             ) : (
-              Object.entries(stats.ordersByStatus).map(([status, count]) => {
-                const percentage = stats.totalOrders > 0 
-                  ? Math.round((count / stats.totalOrders) * 100) 
+              Object.keys(statusLabels)
+                .filter((status) => stats.ordersByStatus[status])
+                .map((status) => {
+                const count = stats.ordersByStatus[status]
+                const percentage = stats.totalOrders > 0
+                  ? Math.round((count / stats.totalOrders) * 100)
                   : 0
                 return (
                   <div key={status}>
@@ -246,7 +265,7 @@ export default function AdminDashboard() {
                       </span>
                     </div>
                     <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
-                      <div 
+                      <div
                         className={`h-full rounded-full transition-all duration-500 ${
                           status === 'DELIVERED' ? 'bg-green-500' :
                           status === 'CANCELLED' ? 'bg-red-500' :

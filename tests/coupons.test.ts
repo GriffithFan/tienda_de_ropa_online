@@ -7,6 +7,7 @@ import { createFakeDb, product, type Data } from './fake-db';
 const fake = createFakeDb();
 const createPreference = vi.fn();
 
+vi.mock('next-auth', () => ({ getServerSession: async () => null }));
 vi.mock('@/lib/prisma', () => ({ default: fake.db }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: () => null }));
 vi.mock('mercadopago', () => ({
@@ -61,7 +62,7 @@ async function buy(method: 'MERCADOPAGO' | 'TRANSFER' | 'CASH', couponCode?: str
           phone: '1100000000',
           dni: '10000000',
         },
-        shipping: { method: 'oca' },
+        shipping: { method: 'andreani', address: { street: 'Corrientes', number: '1234', city: 'CABA', province: 'CABA', postalCode: '1043' } },
         items: [{ productId: 'p1', size: 'M', color: 'Negro', quantity: 1 }],
         couponCode,
       }),
@@ -112,6 +113,14 @@ describe('cupones al comprar', () => {
     expect((await buy('TRANSFER', 'VERANO40')).status).toBe(200);
     expect(fake.state.orders[0]).toMatchObject({ discount: 25000, couponCode: undefined });
     expect(uses()).toBe(0);
+  });
+
+  it('rechaza efectivo con envio a domicilio sin crear el pedido ni tocar el stock', async () => {
+    const { status, body } = await buy('CASH');
+    expect(status).toBe(400);
+    expect(body.error).toContain('solo para retiro');
+    expect(fake.state.orders).toHaveLength(0);
+    expect(fake.state.products[0].stock).toBe(5);
   });
 
   it.each([

@@ -25,7 +25,7 @@ interface OrderItem {
     id: string
     name: string
     slug: string
-    images: string[]
+    image: string | null
   }
 }
 
@@ -37,6 +37,7 @@ interface Order {
   shippingMethod: string
   subtotal: number
   shippingCost: number
+  discount: number
   total: number
   createdAt: string
   items: OrderItem[]
@@ -49,6 +50,7 @@ const statusColors: Record<string, string> = {
   SHIPPED: 'bg-cyan-500/20 text-cyan-400',
   DELIVERED: 'bg-green-500/20 text-green-400',
   CANCELLED: 'bg-red-500/20 text-red-400',
+  REFUNDED: 'bg-zinc-700 text-zinc-300',
 }
 
 const statusLabels: Record<string, string> = {
@@ -58,6 +60,7 @@ const statusLabels: Record<string, string> = {
   SHIPPED: 'Enviado',
   DELIVERED: 'Entregado',
   CANCELLED: 'Cancelado',
+  REFUNDED: 'Reembolsado',
 }
 
 const statusIcons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -67,7 +70,10 @@ const statusIcons: Record<string, React.ComponentType<{ className?: string }>> =
   SHIPPED: Truck,
   DELIVERED: CheckCircle,
   CANCELLED: XCircle,
+  REFUNDED: XCircle,
 }
+
+const money = (value: number) => `$${value.toLocaleString('es-AR')}`
 
 export default function MisPedidosPage() {
   const [orders, setOrders] = useState<Order[]>([])
@@ -167,7 +173,7 @@ export default function MisPedidosPage() {
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="text-lg font-semibold text-white">
-                      ${order.total.toLocaleString()}
+                      {money(order.total)}
                     </span>
                     <button
                       onClick={() => setSelectedOrder(order)}
@@ -185,11 +191,11 @@ export default function MisPedidosPage() {
                     {order.items.slice(0, 4).map((item) => (
                       <div 
                         key={item.id}
-                        className="w-16 h-16 bg-zinc-800 rounded-lg overflow-hidden flex-shrink-0"
+                        className="w-16 h-16 bg-zinc-800 rounded-lg overflow-hidden flex-shrink-0 relative"
                       >
-                        {item.product.images[0] ? (
+                        {item.product.image ? (
                           <Image
-                            src={item.product.images[0]}
+                            src={item.product.image}
                             alt={item.product.name}
                             fill
                             className="object-cover"
@@ -263,9 +269,9 @@ export default function MisPedidosPage() {
                   {selectedOrder.items.map((item) => (
                     <div key={item.id} className="flex items-center gap-4 p-4">
                       <div className="w-16 h-16 bg-zinc-700 rounded-lg overflow-hidden flex-shrink-0 relative">
-                        {item.product.images[0] ? (
+                        {item.product.image ? (
                           <Image
-                            src={item.product.images[0]}
+                            src={item.product.image}
                             alt={item.product.name}
                             fill
                             className="object-cover"
@@ -291,7 +297,7 @@ export default function MisPedidosPage() {
                         </div>
                       </div>
                       <p className="text-sm font-medium text-white">
-                        ${(item.price * item.quantity).toLocaleString()}
+                        {money(item.price * item.quantity)}
                       </p>
                     </div>
                   ))}
@@ -302,17 +308,23 @@ export default function MisPedidosPage() {
               <div className="bg-zinc-800/50 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-zinc-400">Subtotal</span>
-                  <span className="text-white">${selectedOrder.subtotal.toLocaleString()}</span>
+                  <span className="text-white">{money(selectedOrder.subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-zinc-400">Envio</span>
                   <span className="text-white">
-                    {selectedOrder.shippingCost === 0 ? 'Gratis' : `$${selectedOrder.shippingCost.toLocaleString()}`}
+                    {selectedOrder.shippingCost === 0 ? 'Gratis' : money(selectedOrder.shippingCost)}
                   </span>
                 </div>
+                {selectedOrder.discount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-zinc-400">Descuento</span>
+                    <span className="text-green-400">-{money(selectedOrder.discount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm font-medium pt-2 border-t border-zinc-700">
                   <span className="text-white">Total</span>
-                  <span className="text-white">${selectedOrder.total.toLocaleString()}</span>
+                  <span className="text-white">{money(selectedOrder.total)}</span>
                 </div>
               </div>
             </div>

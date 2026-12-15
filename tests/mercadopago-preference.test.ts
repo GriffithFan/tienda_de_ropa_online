@@ -5,6 +5,7 @@ import { createFakeDb, product } from './fake-db';
 const fake = createFakeDb();
 const createPreference = vi.fn();
 
+vi.mock('next-auth', () => ({ getServerSession: async () => null }));
 vi.mock('@/lib/prisma', () => ({ default: fake.db }));
 vi.mock('mercadopago', () => ({
   MercadoPagoConfig: class {},
@@ -28,7 +29,7 @@ async function checkoutWithImages(images: { url: string }[]) {
           phone: '1112345678',
           dni: '12345678',
         },
-        shipping: { method: 'andreani' },
+        shipping: { method: 'andreani', address: { street: 'Corrientes', number: '1234', city: 'CABA', province: 'CABA', postalCode: '1043' } },
         items: [{ productId: 'p1', quantity: 1, size: 'M', color: 'Negro' }],
       }),
     })

@@ -15,7 +15,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
-import { cn } from '@/lib/utils';
+import { cn, isAdminRoute } from '@/lib/utils';
 import { useCartStore, useFavoritesStore } from '@/store';
 import { NAV_LINKS, CATEGORIES, SITE_CONFIG } from '@/lib/constants';
 import { AnnouncementBar } from './announcement-bar';
@@ -73,6 +73,9 @@ export function Header() {
       document.body.style.overflow = '';
     };
   }, [isMobileMenuOpen]);
+
+  // El panel tiene su propia navegacion
+  if (isAdminRoute(pathname)) return null;
 
   return (
     <>

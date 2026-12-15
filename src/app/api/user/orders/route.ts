@@ -26,7 +26,7 @@ export async function GET() {
                 id: true,
                 name: true,
                 slug: true,
-                images: true,
+                images: { orderBy: { order: 'asc' }, take: 1, select: { url: true } },
               },
             },
           },
@@ -35,7 +35,35 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     })
 
-    return NextResponse.json(orders)
+    // Montos como numero y la foto como URL, que es lo que espera la pagina.
+    // Nombre y foto salen de lo guardado al comprar; el producto puede haber cambiado.
+    return NextResponse.json(
+      orders.map((order) => ({
+        id: order.id,
+        orderNumber: order.orderNumber,
+        status: order.status,
+        paymentMethod: order.paymentMethod,
+        shippingMethod: order.shippingMethod,
+        subtotal: Number(order.subtotal),
+        shippingCost: Number(order.shippingCost),
+        discount: Number(order.discount),
+        total: Number(order.total),
+        createdAt: order.createdAt,
+        items: order.items.map((item) => ({
+          id: item.id,
+          quantity: item.quantity,
+          price: Number(item.price),
+          size: item.size,
+          color: item.color,
+          product: {
+            id: item.product.id,
+            name: item.name,
+            slug: item.product.slug,
+            image: item.image || item.product.images[0]?.url || null,
+          },
+        })),
+      }))
+    )
   } catch (error) {
     console.error('Error fetching user orders:', error)
     return NextResponse.json(

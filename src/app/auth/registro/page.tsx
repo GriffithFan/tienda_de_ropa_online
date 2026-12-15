@@ -112,7 +112,7 @@ export default function RegistroPage() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <h1 className="font-display text-3xl font-bold text-accent">UNDER</h1>
+            <h1 className="font-display text-3xl font-bold text-accent">KURO</h1>
           </Link>
           <p className="text-accent-muted mt-2">Crea tu cuenta</p>
         </div>

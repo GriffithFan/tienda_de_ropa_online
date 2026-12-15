@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
+import { PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
+import { formatPrice } from '@/lib/utils';
 
 /**
  * Pagina de Terminos y Condiciones
@@ -91,8 +93,8 @@ export default function TerminosPage() {
             </p>
             <ul className="list-disc list-inside text-accent-muted space-y-2 mt-4">
               <li>Tarjetas de crédito y débito (via MercadoPago)</li>
-              <li>Transferencia bancaria (10% de descuento)</li>
-              <li>Efectivo al retirar en local (10% de descuento)</li>
+              <li>Transferencia bancaria ({PAYMENT_CONFIG.transferDiscount}% de descuento)</li>
+              <li>Efectivo al retirar en local ({PAYMENT_CONFIG.cashDiscount}% de descuento)</li>
               <li>Rapipago / Pago Fácil</li>
             </ul>
           </section>
@@ -111,7 +113,8 @@ export default function TerminosPage() {
             </ul>
             <p className="text-accent-muted leading-relaxed mt-4">
               Los tiempos de entrega son estimativos y pueden variar según la
-              zona. Envío gratis en compras superiores a $50.000.
+              zona. Envío gratis en compras desde{' '}
+              {formatPrice(SHIPPING_CONFIG.freeShippingThreshold)}.
             </p>
           </section>
 

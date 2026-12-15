@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   Instagram,
   Music2,
@@ -15,7 +16,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { SITE_CONFIG, FOOTER_LINKS, SHIPPING_CONFIG } from '@/lib/constants';
-import { cn } from '@/lib/utils';
+import { cn, isAdminRoute } from '@/lib/utils';
 import { PaymentLogos } from './payment-logos';
 
 /**
@@ -23,6 +24,11 @@ import { PaymentLogos } from './payment-logos';
  * Incluye categorias, informacion, contacto, newsletter y medios de pago
  */
 export function Footer() {
+  const pathname = usePathname();
+
+  // El panel tiene su propia navegacion
+  if (isAdminRoute(pathname)) return null;
+
   return (
     <footer className="bg-surface/85 border-t border-border shadow-inner-light">
       {/* Seccion de beneficios */}
@@ -135,7 +141,7 @@ export function Footer() {
             </div>
 
             {/* Newsletter */}
-            <div>
+            <div id="newsletter" className="scroll-mt-24">
               <h3 className="font-display font-bold text-lg mb-4">Newsletter</h3>
               <p className="text-sm text-accent-muted mb-3">
                 Suscribite para recibir ofertas exclusivas.
