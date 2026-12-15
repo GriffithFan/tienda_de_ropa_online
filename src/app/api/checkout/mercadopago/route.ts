@@ -9,6 +9,7 @@ import {
 } from '@/lib/order-validation';
 import { redeemCoupon } from '@/lib/coupons';
 import { rateLimit } from '@/lib/rate-limit';
+import { getCheckoutUserId } from '@/lib/session-user';
 import { releaseExpiredOrdersQuietly, releaseOrder, reserveStock } from '@/lib/stock';
 
 /**
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
 
     await releaseExpiredOrdersQuietly();
 
+    const userId = await getCheckoutUserId();
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
     const { order, pricedOrder } = await prisma.$transaction(async (tx) => {
@@ -96,6 +98,7 @@ export async function POST(request: NextRequest) {
       const createdOrder = await tx.order.create({
         data: {
           orderNumber: createOrderNumber('MP'),
+          userId,
           customerEmail: customer.email,
           customerName: `${customer.firstName} ${customer.lastName}`,
           customerPhone: customer.phone,

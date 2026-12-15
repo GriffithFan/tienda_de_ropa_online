@@ -64,6 +64,7 @@ export function createFakeDb() {
     orders: [] as Data[],
     orderItems: [] as FakeOrderItem[],
     coupons: [] as Data[],
+    users: [] as Data[],
   };
 
   const sizesOf = (where: Data) => {
@@ -89,6 +90,10 @@ export function createFakeDb() {
         structuredClone(state.coupons.find((c) => matches(c, where)) ?? null),
       updateMany: async ({ where, data }: { where: Data; data: Data }) =>
         updateRows(state.coupons.filter((c) => matches(c, where)), data),
+    },
+    user: {
+      findUnique: async ({ where }: { where: Data }) =>
+        structuredClone(state.users.find((u) => matches(u, where)) ?? null),
     },
     orderItem: {
       findMany: async ({ where }: { where: Data }) =>
