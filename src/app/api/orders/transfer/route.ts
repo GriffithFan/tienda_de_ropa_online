@@ -71,7 +71,10 @@ export async function POST(request: NextRequest) {
 
     const userId = await getCheckoutUserId();
     const order = await prisma.$transaction(async (tx) => {
-      const pricedOrder = await validateAndPriceOrder(tx, items, paymentMethod, couponCode);
+      const pricedOrder = await validateAndPriceOrder(tx, items, paymentMethod, {
+        shipping,
+        couponCode,
+      });
 
       await reserveStock(tx, pricedOrder.items);
       if (pricedOrder.coupon) await redeemCoupon(tx, pricedOrder.coupon);

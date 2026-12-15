@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
     const { order, pricedOrder } = await prisma.$transaction(async (tx) => {
-      const priced = await validateAndPriceOrder(tx, items, 'MERCADOPAGO', couponCode);
+      const priced = await validateAndPriceOrder(tx, items, 'MERCADOPAGO', { shipping, couponCode });
 
       await reserveStock(tx, priced.items);
       if (priced.coupon) await redeemCoupon(tx, priced.coupon);

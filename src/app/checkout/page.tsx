@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -24,6 +25,7 @@ import { useCartStore } from '@/store';
 import { formatPrice, cn } from '@/lib/utils';
 import { PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
 import { resolveDiscount, type CouponTerms, type OrderPaymentMethod } from '@/lib/pricing';
+import { findShippingMethod, shippingCostFor } from '@/lib/shipping';
 
 /**
  * Schema de validacion para datos personales
@@ -60,6 +62,12 @@ const PAYMENT_METHODS: Record<string, OrderPaymentMethod> = {
   cash: 'CASH',
 };
 
+/** URL de la primera foto; el carrito guarda fotos como texto o como objeto */
+function productImageUrl(product: { images?: Array<string | { url?: string }> }) {
+  const first = product.images?.[0];
+  return typeof first === 'string' ? first : first?.url;
+}
+
 /**
  * Pagina de checkout
  * Proceso de compra en multiples pasos
@@ -68,7 +76,9 @@ export default function CheckoutPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<CheckoutStep>('cart');
   const [personalData, setPersonalData] = useState<PersonalData | null>(null);
+  // null con retiro en local, que no necesita direccion
   const [shippingData, setShippingData] = useState<ShippingData | null>(null);
+  const [shippingReady, setShippingReady] = useState(false);
   const [selectedShipping, setSelectedShipping] = useState<string>('');
   const [selectedPayment, setSelectedPayment] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -79,7 +89,9 @@ export default function CheckoutPage() {
   const clearCart = useCartStore((state) => state.clearCart);
 
   const subtotal = getSubtotal();
-  const shippingCost = subtotal >= SHIPPING_CONFIG.freeShippingThreshold ? 0 : 5000;
+  const shippingMethod = findShippingMethod(selectedShipping);
+  // Hasta elegir el envio no hay costo que mostrar
+  const shippingCost = shippingMethod ? shippingCostFor(shippingMethod, subtotal) : null;
   // Si el carrito bajo del minimo, el cupon queda en pausa y no se manda.
   const coupon =
     appliedCoupon && subtotal >= (appliedCoupon.minPurchase ?? 0) ? appliedCoupon : null;
@@ -89,7 +101,7 @@ export default function CheckoutPage() {
     coupon
   );
   const paymentLabel = selectedPayment === 'cash' ? 'efectivo' : 'transferencia';
-  const total = subtotal + shippingCost - discount;
+  const total = subtotal + (shippingCost ?? 0) - discount;
 
   const steps = [
     { id: 'cart', label: 'Carrito', icon: ShoppingBag },
@@ -102,13 +114,14 @@ export default function CheckoutPage() {
     setCurrentStep('shipping');
   };
 
-  const handleShippingSubmit = (data: ShippingData) => {
+  const handleShippingSubmit = (data: ShippingData | null) => {
     setShippingData(data);
+    setShippingReady(true);
     setCurrentStep('payment');
   };
 
   const handlePaymentSubmit = async () => {
-    if (!selectedPayment || !personalData || !shippingData) return;
+    if (!selectedPayment || !personalData || !shippingReady) return;
 
     setIsProcessing(true);
 
@@ -129,7 +142,7 @@ export default function CheckoutPage() {
             customer: personalData,
             shipping: {
               method: selectedShipping,
-              address: shippingData,
+              address: shippingData ?? undefined,
             },
             items: checkoutItems,
             couponCode: coupon?.code,
@@ -169,7 +182,7 @@ export default function CheckoutPage() {
           customer: personalData,
           shipping: {
             method: selectedShipping,
-            address: shippingData,
+            address: shippingData ?? undefined,
           },
           items: items.map((item) => ({
             productId: item.productId,
@@ -305,6 +318,7 @@ export default function CheckoutPage() {
                   exit={{ opacity: 0, x: 20 }}
                 >
                   <ShippingStep
+                    subtotal={subtotal}
                     onSubmit={handleShippingSubmit}
                     onBack={() => setCurrentStep('cart')}
                     selectedShipping={selectedShipping}
@@ -345,8 +359,18 @@ export default function CheckoutPage() {
                     key={`${item.productId}-${item.size}-${item.color}`}
                     className="flex gap-4"
                   >
-                    <div className="w-16 h-20 bg-surface rounded-lg flex items-center justify-center flex-shrink-0">
-                      <ShoppingBag className="w-6 h-6 text-accent-muted" />
+                    <div className="relative w-16 h-20 bg-surface rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
+                      {productImageUrl(item.product) ? (
+                        <Image
+                          src={productImageUrl(item.product)!}
+                          alt={item.product.name}
+                          fill
+                          className="object-cover"
+                          sizes="64px"
+                        />
+                      ) : (
+                        <ShoppingBag className="w-6 h-6 text-accent-muted" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm line-clamp-2">
@@ -374,7 +398,9 @@ export default function CheckoutPage() {
                 <div className="flex justify-between">
                   <span className="text-accent-muted">Envio</span>
                   <span>
-                    {shippingCost === 0 ? (
+                    {shippingCost === null ? (
+                      <span className="text-accent-muted">Se elige en el paso de envio</span>
+                    ) : shippingCost === 0 ? (
                       <span className="text-success">Gratis</span>
                     ) : (
                       formatPrice(shippingCost)
@@ -621,12 +647,14 @@ function CartStep({ onSubmit }: { onSubmit: (data: PersonalData) => void }) {
  * Paso 2: Envio
  */
 function ShippingStep({
+  subtotal,
   onSubmit,
   onBack,
   selectedShipping,
   onShippingChange,
 }: {
-  onSubmit: (data: ShippingData) => void;
+  subtotal: number;
+  onSubmit: (data: ShippingData | null) => void;
   onBack: () => void;
   selectedShipping: string;
   onShippingChange: (value: string) => void;
@@ -639,26 +667,9 @@ function ShippingStep({
     resolver: zodResolver(shippingSchema),
   });
 
-  const shippingOptions = [
-    {
-      id: 'andreani',
-      name: 'Andreani a domicilio',
-      price: 5000,
-      time: '2-4 dias habiles',
-    },
-    {
-      id: 'correo-argentino',
-      name: 'Correo Argentino a domicilio',
-      price: 4500,
-      time: '3-5 dias habiles',
-    },
-    {
-      id: 'retiro',
-      name: 'Retiro en local (Moron)',
-      price: 0,
-      time: 'Coordinar por WhatsApp',
-    },
-  ];
+  const shippingOptions = SHIPPING_CONFIG.methods;
+  // Sin metodo elegido se muestra el formulario: es lo mas comun
+  const needsAddress = findShippingMethod(selectedShipping)?.requiresAddress ?? true;
 
   return (
     <div className="card p-6 lg:p-8">
@@ -667,7 +678,17 @@ function ShippingStep({
         <h2 className="font-display font-bold text-xl">Datos de envio</h2>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        onSubmit={
+          needsAddress
+            ? handleSubmit(onSubmit)
+            : (event) => {
+                event.preventDefault();
+                onSubmit(null);
+              }
+        }
+        className="space-y-6"
+      >
         {/* Metodo de envio */}
         <div>
           <label className="input-label mb-3 block">Metodo de envio</label>
@@ -676,7 +697,7 @@ function ShippingStep({
               <label
                 key={option.id}
                 className={cn(
-                  'flex items-center justify-between p-4 rounded-lg border cursor-pointer transition-colors',
+                  'flex items-center justify-between gap-3 p-4 rounded-lg border cursor-pointer transition-colors',
                   selectedShipping === option.id
                     ? 'border-accent bg-surface'
                     : 'border-border hover:border-accent-muted'
@@ -708,15 +729,17 @@ function ShippingStep({
                     <p className="text-xs text-accent-muted">{option.time}</p>
                   </div>
                 </div>
-                <span className="font-medium">
-                  {option.price === 0 ? 'Gratis' : formatPrice(option.price)}
+                <span className="font-medium whitespace-nowrap">
+                  {shippingCostFor(option, subtotal) === 0
+                    ? 'Gratis'
+                    : formatPrice(shippingCostFor(option, subtotal))}
                 </span>
               </label>
             ))}
           </div>
         </div>
 
-        {selectedShipping !== 'retiro' && (
+        {needsAddress && (
           <>
             <div className="grid grid-cols-3 gap-4">
               <div className="col-span-2 input-group">

@@ -35,7 +35,7 @@ const buy = async (route: string, items: { productId?: string; quantity: number 
           phone: '1100000000',
           dni: '10000000',
         },
-        shipping: { method: 'oca' },
+        shipping: { method: 'andreani', address: { street: 'Corrientes', number: '1234', city: 'CABA', province: 'CABA', postalCode: '1043' } },
         items: items.map((i) => ({ productId: 'p1', size: 'M', color: 'Negro', ...i })),
       }),
     })

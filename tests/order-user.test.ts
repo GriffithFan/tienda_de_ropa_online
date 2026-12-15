@@ -36,7 +36,7 @@ async function buy(route: string) {
           phone: '1100000000',
           dni: '10000000',
         },
-        shipping: { method: 'oca' },
+        shipping: { method: 'andreani', address: { street: 'Corrientes', number: '1234', city: 'CABA', province: 'CABA', postalCode: '1043' } },
         items: [{ productId: 'p1', size: 'M', color: 'Negro', quantity: 1 }],
       }),
     })

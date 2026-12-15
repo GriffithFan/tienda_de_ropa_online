@@ -32,6 +32,30 @@ export const SITE_CONFIG = {
 
 export const SHIPPING_CONFIG = {
   freeShippingThreshold: 150000,
+  // Opciones del checkout. El servidor cobra con esta misma tabla (src/lib/shipping.ts).
+  methods: [
+    {
+      id: 'andreani',
+      name: 'Andreani a domicilio',
+      price: 5000,
+      time: '2-4 dias habiles',
+      requiresAddress: true,
+    },
+    {
+      id: 'correo-argentino',
+      name: 'Correo Argentino a domicilio',
+      price: 4500,
+      time: '3-5 dias habiles',
+      requiresAddress: true,
+    },
+    {
+      id: 'retiro',
+      name: 'Retiro en local (Moron)',
+      price: 0,
+      time: 'Coordinar por WhatsApp',
+      requiresAddress: false,
+    },
+  ],
   carriers: [
     { id: 'andreani', name: 'Andreani', logo: null },
     { id: 'correo-argentino', name: 'Correo Argentino', logo: '/icons/shipping/correo-argentino-seeklogo.svg' },

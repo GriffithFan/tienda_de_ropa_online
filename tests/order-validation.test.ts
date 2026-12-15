@@ -18,12 +18,24 @@ const item = (overrides = {}) => ({
   ...overrides,
 });
 
+const address = {
+  street: 'Corrientes',
+  number: '1234',
+  city: 'CABA',
+  province: 'CABA',
+  postalCode: '1043',
+};
+
+/** Envio a domicilio por Andreani, el caso mas comun */
+const delivery = { shipping: { method: 'andreani', address } };
+
 describe('validateAndPriceOrder: precios', () => {
   it('suma los items y cobra envio por debajo del minimo', async () => {
     const result = await validateAndPriceOrder(
       dbWith(product(), product({ id: 'p2', price: 10000 })),
       [item({ quantity: 2 }), item({ productId: 'p2' })],
-      'MERCADOPAGO'
+      'MERCADOPAGO',
+      delivery
     );
     expect(result).toMatchObject({
       subtotal: 60000,
@@ -37,7 +49,12 @@ describe('validateAndPriceOrder: precios', () => {
     [149999, 5000],
     [150000, 0],
   ])('con subtotal %i el envio cuesta %i', async (price, shippingCost) => {
-    const result = await validateAndPriceOrder(dbWith(product({ price })), [item()], 'MERCADOPAGO');
+    const result = await validateAndPriceOrder(
+      dbWith(product({ price })),
+      [item()],
+      'MERCADOPAGO',
+      delivery
+    );
     expect(result.shippingCost).toBe(shippingCost);
   });
 
@@ -48,7 +65,8 @@ describe('validateAndPriceOrder: precios', () => {
     const result = await validateAndPriceOrder(
       dbWith(product({ price: 100000 })),
       [item()],
-      method
+      method,
+      delivery
     );
     expect(result).toMatchObject({ discount, shippingCost: 5000, total });
   });
@@ -57,26 +75,80 @@ describe('validateAndPriceOrder: precios', () => {
     const result = await validateAndPriceOrder(
       dbWith(product()),
       [item({ price: 1 })],
-      'MERCADOPAGO'
+      'MERCADOPAGO',
+      delivery
     );
     expect(result.subtotal).toBe(25000);
   });
 });
 
+describe('validateAndPriceOrder: envio', () => {
+  it.each([
+    ['andreani', 5000],
+    ['correo-argentino', 4500],
+    ['retiro', 0],
+  ])('%s cobra lo que muestra el checkout (%i)', async (method, shippingCost) => {
+    const result = await validateAndPriceOrder(dbWith(product()), [item()], 'MERCADOPAGO', {
+      shipping: { method, address },
+    });
+    expect(result).toMatchObject({ shippingCost, total: 25000 + shippingCost });
+  });
+
+  it.each(['andreani', 'correo-argentino'])('%s es gratis pasando el minimo', async (method) => {
+    const result = await validateAndPriceOrder(
+      dbWith(product({ price: 150000 })),
+      [item()],
+      'MERCADOPAGO',
+      { shipping: { method, address } }
+    );
+    expect(result.shippingCost).toBe(0);
+  });
+
+  it('el retiro en local no pide direccion', async () => {
+    const result = await validateAndPriceOrder(dbWith(product()), [item()], 'TRANSFER', {
+      shipping: { method: 'retiro' },
+    });
+    expect(result.shippingCost).toBe(0);
+  });
+
+  it('rechaza un metodo de envio que no existe', async () => {
+    await expect(
+      validateAndPriceOrder(dbWith(product()), [item()], 'TRANSFER', {
+        shipping: { method: 'oca', address },
+      })
+    ).rejects.toThrow('Metodo de envio invalido');
+  });
+
+  it('rechaza el envio a domicilio sin direccion', async () => {
+    await expect(
+      validateAndPriceOrder(dbWith(product()), [item()], 'TRANSFER', {
+        shipping: { method: 'correo-argentino' },
+      })
+    ).rejects.toThrow('Falta la direccion');
+  });
+});
+
 describe('validateAndPriceOrder: validaciones', () => {
   it('rechaza el carrito vacio', async () => {
-    await expect(validateAndPriceOrder(dbWith(), [], 'TRANSFER')).rejects.toThrow('vacio');
+    await expect(validateAndPriceOrder(dbWith(), [], 'TRANSFER', delivery)).rejects.toThrow(
+      'vacio'
+    );
   });
 
   it.each([0, -1, 11])('rechaza la cantidad %i', async (quantity) => {
     await expect(
-      validateAndPriceOrder(dbWith(product({ stock: 100 })), [item({ quantity })], 'TRANSFER')
+      validateAndPriceOrder(
+        dbWith(product({ stock: 100 })),
+        [item({ quantity })],
+        'TRANSFER',
+        delivery
+      )
     ).rejects.toThrow('Cantidad invalida');
   });
 
   it('rechaza productos inactivos', async () => {
     await expect(
-      validateAndPriceOrder(dbWith(product({ isActive: false })), [item()], 'TRANSFER')
+      validateAndPriceOrder(dbWith(product({ isActive: false })), [item()], 'TRANSFER', delivery)
     ).rejects.toThrow('ya no esta disponible');
   });
 
@@ -85,7 +157,8 @@ describe('validateAndPriceOrder: validaciones', () => {
       validateAndPriceOrder(
         dbWith(product({ stock: 10, sizes: [{ size: 'M', stock: 1 }] })),
         [item({ quantity: 2 })],
-        'TRANSFER'
+        'TRANSFER',
+        delivery
       )
     ).rejects.toThrow('Stock insuficiente');
   });

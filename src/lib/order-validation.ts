@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
-import { MAX_CART_QUANTITY, SHIPPING_CONFIG } from '@/lib/constants';
+import { MAX_CART_QUANTITY } from '@/lib/constants';
+import { findShippingMethod, shippingCostFor } from '@/lib/shipping';
 import { findUsableCoupon } from '@/lib/coupons';
 import { OrderValidationError } from '@/lib/order-error';
 import { resolveDiscount, type OrderPaymentMethod } from '@/lib/pricing';
@@ -48,14 +49,28 @@ export interface ValidatedOrderItem {
   stockSource: 'size' | 'product';
 }
 
+export interface OrderOptions {
+  /** Metodo de envio elegido y la direccion, si el metodo la necesita */
+  shipping: { method: string; address?: unknown };
+  couponCode?: string;
+}
+
 export async function validateAndPriceOrder(
   db: PrismaClientLike,
   items: OrderItemInput[],
   paymentMethod: OrderPaymentMethod,
-  couponCode?: string
+  { shipping, couponCode }: OrderOptions
 ) {
   if (!items.length) {
     throw new OrderValidationError('El carrito esta vacio');
+  }
+
+  const shippingMethod = findShippingMethod(shipping.method);
+  if (!shippingMethod) {
+    throw new OrderValidationError('Metodo de envio invalido');
+  }
+  if (shippingMethod.requiresAddress && !shipping.address) {
+    throw new OrderValidationError('Falta la direccion de envio');
   }
 
   const normalizedItems = items.map((item) => ({
@@ -115,7 +130,7 @@ export async function validateAndPriceOrder(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const shippingCost = subtotal >= SHIPPING_CONFIG.freeShippingThreshold ? 0 : 5000;
+  const shippingCost = shippingCostFor(shippingMethod, subtotal);
   const coupon = couponCode ? await findUsableCoupon(db, couponCode, subtotal) : null;
   const { discount, source } = resolveDiscount(subtotal, paymentMethod, coupon);
   const total = subtotal + shippingCost - discount;
