@@ -1,8 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowRight, Heart, Sparkles, Users, Truck } from 'lucide-react';
+import { SCENE_IMAGES } from '@/data/catalog-images';
 
 /**
  * Pagina Sobre Nosotros
@@ -93,12 +95,13 @@ export default function SobreNosotrosPage() {
             viewport={{ once: true }}
             className="relative aspect-square bg-surface rounded-2xl overflow-hidden"
           >
-            {/* Placeholder - Reemplazar con imagen real */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="font-display text-6xl font-bold text-accent/10">
-                KURO
-              </span>
-            </div>
+            <Image
+              src={SCENE_IMAGES.streetwear}
+              alt="Persona con campera de streetwear frente a una pared con afiches"
+              fill
+              className="object-cover"
+              sizes="(max-width: 1024px) 100vw, 50vw"
+            />
           </motion.div>
         </div>
       </section>

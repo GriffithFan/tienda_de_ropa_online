@@ -60,7 +60,7 @@ export function HeroBanner({
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8, ease: 'easeInOut' }}
-          className="absolute inset-0"
+          className="absolute inset-0 isolate"
         >
           {/* Background image */}
           <Image
@@ -76,7 +76,7 @@ export function HeroBanner({
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(9,8,7,0.96)_0%,rgba(9,8,7,0.72)_38%,rgba(9,8,7,0.18)_72%),linear-gradient(180deg,rgba(9,8,7,0.15)_0%,rgba(9,8,7,0.62)_100%)]" />
 
           {/* Content */}
-          <div className="container-custom h-full flex items-center">
+          <div className="relative z-10 container-custom sm:pl-20 h-full flex items-center">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}

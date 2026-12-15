@@ -54,13 +54,15 @@ function CategoryCard({ category, index }: CategoryCardProps) {
         className="group block relative aspect-[3/4] sm:aspect-category overflow-hidden rounded-lg border border-border bg-surface shadow-inner-light"
       >
         {/* Background image */}
-        <Image
-          src={category.image || ''}
-          alt={category.name}
-          fill
-          className="object-cover transition-transform duration-700 group-hover:scale-105"
-          unoptimized
-        />
+        {category.image && (
+          <Image
+            src={category.image}
+            alt={category.name}
+            fill
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            sizes="(max-width: 1024px) 50vw, 33vw"
+          />
+        )}
 
         {/* Overlay gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-background/10" />

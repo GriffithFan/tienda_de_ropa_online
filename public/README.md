@@ -10,21 +10,18 @@ Este directorio contiene los recursos estáticos del sitio.
 Imágenes generales del sitio.
 
 ### /products
-Fotos de productos.
-- Nomenclatura: `{slug}-{numero}.jpg`
-- Ejemplo: `remera-dragon-spirit-1.jpg`
+Fotos de las prendas con estampa o bordado propio.
+- Nomenclatura: `{slug}-{numero}.webp`
+- Ejemplo: `remera-dragon-spirit-1.webp`
 
-### /categories
-Imágenes de categorías.
-- Nomenclatura: `{slug}.jpg`
-- Ejemplo: `remeras.jpg`
-
-### /banners
-Imágenes del carousel principal.
-- Resolución recomendada: 1920x800px
+El resto de las fotos (productos, categorías y banner) son de Unsplash. Todas
+están listadas en `src/data/catalog-images.ts`. Después de cambiarlas,
+`npm run db:images` muestra qué se actualizaría en la base y
+`npm run db:images -- --apply` lo aplica.
 
 ### /icons
-Iconos personalizados y logos de métodos de pago.
+Iconos personalizados y logos de métodos de pago (Visa, American Express y
+Mercado Pago salen de [Simple Icons](https://simpleicons.org), CC0).
 
 ### /logos
 Logo de la marca en diferentes formatos.

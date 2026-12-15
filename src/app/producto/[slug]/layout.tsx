@@ -24,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       }
     }
 
-    const imageUrl = product.images[0]?.url || `${BASE_URL}/images/placeholder.jpg`
+    // Las fotos propias se guardan como ruta local; las redes necesitan URL completa
+    const imageUrl = new URL(product.images[0]?.url || '/images/placeholder.jpg', BASE_URL).toString()
 
     return {
       title: product.name,

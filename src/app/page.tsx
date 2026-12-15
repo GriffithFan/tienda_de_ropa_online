@@ -4,22 +4,18 @@ import {
   CategoryGrid,
   FeaturesSection,
 } from '@/components/home';
-import {
-  bannerSlides,
-  categories,
-  getFeaturedProducts,
-  getNewProducts,
-  getSaleProducts,
-} from '@/data/products';
+import { bannerSlides } from '@/data/home';
+import { getHomeCatalog } from '@/lib/catalog';
+
+// Consulta la base en cada visita; nunca en tiempo de compilacion
+export const dynamic = 'force-dynamic';
 
 /**
  * Pagina de inicio de la tienda
  * Muestra banner, productos destacados, categorias y beneficios
  */
-export default function HomePage() {
-  const featuredProducts = getFeaturedProducts();
-  const newProducts = getNewProducts();
-  const saleProducts = getSaleProducts();
+export default async function HomePage() {
+  const { newProducts, featuredProducts, saleProducts, categories } = await getHomeCatalog();
 
   return (
     <>
@@ -35,7 +31,7 @@ export default function HomePage() {
       />
 
       {/* Grid de categorias */}
-      <CategoryGrid categories={categories} />
+      {categories.length > 0 && <CategoryGrid categories={categories} />}
 
       {/* Productos destacados */}
       <ProductCarousel
@@ -54,7 +50,7 @@ export default function HomePage() {
           title="Ofertas"
           subtitle="Aprovecha los mejores descuentos"
           products={saleProducts}
-          viewAllLink="/productos?filter=sale"
+          viewAllLink="/ofertas"
         />
       )}
     </>
