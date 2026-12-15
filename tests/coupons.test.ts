@@ -115,6 +115,14 @@ describe('cupones al comprar', () => {
     expect(uses()).toBe(0);
   });
 
+  it('rechaza efectivo con envio a domicilio sin crear el pedido ni tocar el stock', async () => {
+    const { status, body } = await buy('CASH');
+    expect(status).toBe(400);
+    expect(body.error).toContain('solo para retiro');
+    expect(fake.state.orders).toHaveLength(0);
+    expect(fake.state.products[0].stock).toBe(5);
+  });
+
   it.each([
     ['inexistente', { code: 'OTRO' }, 'no existe'],
     ['inactivo', { isActive: false }, 'no existe'],

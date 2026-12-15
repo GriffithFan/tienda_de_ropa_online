@@ -101,6 +101,15 @@ export default function CheckoutPage() {
     coupon
   );
   const paymentLabel = selectedPayment === 'cash' ? 'efectivo' : 'transferencia';
+  // El efectivo se paga en mano al retirar en el local
+  const cashAllowed = shippingMethod?.requiresAddress === false;
+
+  const handleShippingChange = (value: string) => {
+    setSelectedShipping(value);
+    if (selectedPayment === 'cash' && findShippingMethod(value)?.requiresAddress) {
+      setSelectedPayment('');
+    }
+  };
   const total = subtotal + (shippingCost ?? 0) - discount;
 
   const steps = [
@@ -322,7 +331,7 @@ export default function CheckoutPage() {
                     onSubmit={handleShippingSubmit}
                     onBack={() => setCurrentStep('cart')}
                     selectedShipping={selectedShipping}
-                    onShippingChange={setSelectedShipping}
+                    onShippingChange={handleShippingChange}
                   />
                 </motion.div>
               )}
@@ -334,6 +343,7 @@ export default function CheckoutPage() {
                   exit={{ opacity: 0, x: 20 }}
                 >
                   <PaymentStep
+                    cashAllowed={cashAllowed}
                     selectedPayment={selectedPayment}
                     onPaymentChange={setSelectedPayment}
                     onSubmit={handlePaymentSubmit}
@@ -833,12 +843,14 @@ function ShippingStep({
  * Paso 3: Pago
  */
 function PaymentStep({
+  cashAllowed,
   selectedPayment,
   onPaymentChange,
   onSubmit,
   onBack,
   isProcessing,
 }: {
+  cashAllowed: boolean;
   selectedPayment: string;
   onPaymentChange: (value: string) => void;
   onSubmit: () => void;
@@ -852,6 +864,7 @@ function PaymentStep({
       description: 'Tarjetas de credito y debito, Pago Facil, Rapipago',
       icon: CreditCard,
       discount: 0,
+      disabled: false,
     },
     {
       id: 'transfer',
@@ -859,13 +872,17 @@ function PaymentStep({
       description: `${PAYMENT_CONFIG.transferDiscount}% de descuento`,
       icon: Building2,
       discount: PAYMENT_CONFIG.transferDiscount,
+      disabled: false,
     },
     {
       id: 'cash',
       name: 'Efectivo al retirar',
-      description: `${PAYMENT_CONFIG.cashDiscount}% de descuento`,
+      description: cashAllowed
+        ? `${PAYMENT_CONFIG.cashDiscount}% de descuento`
+        : 'Solo con retiro en el local',
       icon: Banknote,
       discount: PAYMENT_CONFIG.cashDiscount,
+      disabled: !cashAllowed,
     },
   ];
 
@@ -882,16 +899,19 @@ function PaymentStep({
             <label
               key={option.id}
               className={cn(
-                'flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-colors',
-                selectedPayment === option.id
-                  ? 'border-accent bg-surface'
-                  : 'border-border hover:border-accent-muted'
+                'flex items-start gap-4 p-4 rounded-lg border transition-colors',
+                option.disabled
+                  ? 'border-border opacity-50 cursor-not-allowed'
+                  : selectedPayment === option.id
+                    ? 'border-accent bg-surface cursor-pointer'
+                    : 'border-border hover:border-accent-muted cursor-pointer'
               )}
             >
               <input
                 type="radio"
                 name="payment"
                 value={option.id}
+                disabled={option.disabled}
                 checked={selectedPayment === option.id}
                 onChange={(e) => onPaymentChange(e.target.value)}
                 className="sr-only"

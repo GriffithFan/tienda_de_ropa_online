@@ -58,17 +58,21 @@ describe('validateAndPriceOrder: precios', () => {
     expect(result.shippingCost).toBe(shippingCost);
   });
 
-  it.each([
-    ['TRANSFER', 25000, 80000],
-    ['CASH', 30000, 75000],
-  ] as const)('%s descuenta sobre el subtotal y no sobre el envio', async (method, discount, total) => {
+  it('la transferencia descuenta sobre el subtotal y no sobre el envio', async () => {
     const result = await validateAndPriceOrder(
       dbWith(product({ price: 100000 })),
       [item()],
-      method,
+      'TRANSFER',
       delivery
     );
-    expect(result).toMatchObject({ discount, shippingCost: 5000, total });
+    expect(result).toMatchObject({ discount: 25000, shippingCost: 5000, total: 80000 });
+  });
+
+  it('el efectivo al retirar descuenta el 30%', async () => {
+    const result = await validateAndPriceOrder(dbWith(product({ price: 100000 })), [item()], 'CASH', {
+      shipping: { method: 'retiro' },
+    });
+    expect(result).toMatchObject({ discount: 30000, shippingCost: 0, total: 70000 });
   });
 
   it('usa el precio de la base e ignora el que mande el cliente', async () => {
@@ -118,6 +122,17 @@ describe('validateAndPriceOrder: envio', () => {
       })
     ).rejects.toThrow('Metodo de envio invalido');
   });
+
+  it.each(['andreani', 'correo-argentino'])(
+    'rechaza efectivo con envio a domicilio (%s)',
+    async (method) => {
+      await expect(
+        validateAndPriceOrder(dbWith(product()), [item()], 'CASH', {
+          shipping: { method, address },
+        })
+      ).rejects.toThrow('solo para retiro en el local');
+    }
+  );
 
   it('rechaza el envio a domicilio sin direccion', async () => {
     await expect(

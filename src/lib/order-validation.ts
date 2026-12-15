@@ -72,6 +72,10 @@ export async function validateAndPriceOrder(
   if (shippingMethod.requiresAddress && !shipping.address) {
     throw new OrderValidationError('Falta la direccion de envio');
   }
+  // El efectivo se paga en mano al retirar; un envio a domicilio no tiene quien lo cobre
+  if (paymentMethod === 'CASH' && shippingMethod.requiresAddress) {
+    throw new OrderValidationError('El pago en efectivo es solo para retiro en el local');
+  }
 
   const normalizedItems = items.map((item) => ({
     productId: item.productId,
