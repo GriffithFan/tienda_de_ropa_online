@@ -61,10 +61,6 @@ export async function GET(
         images: { orderBy: { order: 'asc' } },
         sizes: true,
         colors: true,
-        reviews: {
-          include: { user: { select: { firstName: true, lastName: true, email: true } } },
-          orderBy: { createdAt: 'desc' },
-        },
       },
     });
 

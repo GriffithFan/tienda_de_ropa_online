@@ -1,5 +1,7 @@
 ﻿# KURO E-commerce Platform
 
+[![CI](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml/badge.svg)](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml)
+
 Plataforma de e-commerce completa para tienda de ropa alternativa y streetwear japonés. Desarrollada con Next.js 14, TypeScript y PostgreSQL.
 
 **Demo:** [tienda-de-ropa-online.vercel.app](https://tienda-de-ropa-online.vercel.app)
@@ -38,6 +40,7 @@ Plataforma de e-commerce completa para tienda de ropa alternativa y streetwear j
 - Checkout multi-paso: Datos, Envío, Pago, Confirmación
 - Sistema de favoritos
 - Filtros avanzados por categoría, precio, talle, color
+- Cupones de descuento con vigencia, compra mínima y límite de usos
 
 ### Pagos
 - Integración completa con MercadoPago
@@ -139,9 +142,11 @@ Editar `.env` con las credenciales correspondientes:
 
 ```env
 # Base de Datos
-
-[![CI](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml/badge.svg)](https://github.com/GriffithFan/tienda_de_ropa_online/actions/workflows/ci.yml)
 DATABASE_URL="postgresql://user:pass@host:5432/db"
+
+# Admin inicial que crea el seed (opcional)
+SEED_ADMIN_EMAIL="..."
+SEED_ADMIN_PASSWORD="..."
 
 # NextAuth
 NEXTAUTH_SECRET="secret-key-generada"
@@ -171,6 +176,8 @@ npx prisma db push
 npx prisma db seed
 ```
 
+El seed es para bases de desarrollo: **borra y vuelve a crear el catálogo**. No ejecutarlo sobre una base con datos reales.
+
 ### 5. Iniciar servidor de desarrollo
 
 ```bash
@@ -181,11 +188,17 @@ Acceder a [http://localhost:3000](http://localhost:3000)
 
 ---
 
-## Credenciales de Demo
+## Acceso de Administrador
 
-| Rol | Email | Contraseña |
-|-----|-------|------------|
-| Administrador | admin@kurostore.com | admin123 |
+El demo público no comparte credenciales de administración. Para probar el panel en una instalación local:
+
+- El seed crea un usuario ADMIN con `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` (mínimo 12 caracteres).
+- Sin `SEED_ADMIN_EMAIL` usa `admin@kurostore.com`. Sin `SEED_ADMIN_PASSWORD` genera una contraseña aleatoria y la muestra una sola vez por consola.
+- Si el usuario ya existe, el seed no lo modifica.
+
+## Pagos en el Demo
+
+MercadoPago está en modo sandbox a propósito: el demo no cobra dinero real y los pagos se prueban con las [tarjetas de prueba de MercadoPago](https://www.mercadopago.com.ar/developers/es/docs/your-integrations/test/cards).
 
 ---
 
@@ -217,6 +230,7 @@ Acceder a [http://localhost:3000](http://localhost:3000)
 | `/admin` | Dashboard |
 | `/admin/productos` | Gestión de productos |
 | `/admin/pedidos` | Gestión de pedidos |
+| `/admin/cupones` | Gestión de cupones |
 | `/admin/usuarios` | Gestión de usuarios |
 | `/admin/categorias` | Gestión de categorías |
 
@@ -234,6 +248,7 @@ GET  /api/products/[slug]   # Detalle de producto
 ```
 POST /api/checkout/mercadopago  # Crear preferencia de pago
 POST /api/orders/transfer       # Orden por transferencia
+POST /api/coupons/validate      # Validar un cupón
 ```
 
 ### Admin (requiere autenticación)
@@ -269,6 +284,16 @@ Variables requeridas en producción:
 - `NEXTAUTH_URL` con el dominio de producción
 - `DATABASE_URL` con la base de datos de producción
 - Credenciales de producción de MercadoPago
+- `MERCADOPAGO_WEBHOOK_SECRET`, para que el webhook valide la firma
+- `CRON_SECRET`, para la tarea que libera pedidos vencidos
+
+### Cupones
+
+Un cupón no se suma al descuento por transferencia o efectivo: se aplica el mayor de los dos, y si gana el del medio de pago el cupón no se gasta. Si el pedido se cancela, el uso vuelve al cupón.
+
+### Reserva de stock
+
+El stock se descuenta al crear el pedido y vuelve si el pedido se cancela, se reembolsa o vence sin pagarse: 60 minutos para MercadoPago, 48 horas para transferencia y efectivo. Los vencidos se liberan al iniciar cada checkout y, como respaldo, con una tarea diaria de Vercel Cron.
 
 ---
 

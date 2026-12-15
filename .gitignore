@@ -48,7 +48,6 @@ Thumbs.db
 
 # Sensitive docs
 CONFIGURACION.md
-GUIA-PRUEBAS.md
 
 /src/generated/prisma
 .env*.local

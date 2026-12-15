@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 
 interface FavoritesState {
   favorites: string[]; // Array of product slugs
+  ownerId: string | null; // Cuenta a la que pertenecen; null = invitado
   addFavorite: (slug: string) => void;
   removeFavorite: (slug: string) => void;
   toggleFavorite: (slug: string) => void;
@@ -15,6 +16,7 @@ export const useFavoritesStore = create<FavoritesState>()(
   persist(
     (set, get) => ({
       favorites: [],
+      ownerId: null,
 
       addFavorite: (slug: string) => {
         set((state) => ({

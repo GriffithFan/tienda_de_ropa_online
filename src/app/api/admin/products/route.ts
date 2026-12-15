@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
         include: {
           category: { select: { id: true, name: true } },
           images: { orderBy: { order: 'asc' }, take: 1 },
-          _count: { select: { orderItems: true, reviews: true } },
+          _count: { select: { orderItems: true } },
         },
       }),
       prisma.product.count({ where }),

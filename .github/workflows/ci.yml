@@ -21,4 +21,5 @@ jobs:
       - run: cp .env.example .env
       - run: npm run lint
       - run: npm run type-check
+      - run: npm test
       - run: npm run build

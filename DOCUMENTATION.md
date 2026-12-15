@@ -263,7 +263,7 @@ interface FavoritesStore {
 }
 ```
 
-Ambos stores persisten en localStorage.
+Ambos stores persisten en localStorage. Con sesión iniciada, los favoritos también se guardan en la cuenta (`src/lib/favorites-sync.ts`).
 
 ---
 

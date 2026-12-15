@@ -16,6 +16,7 @@ import {
   ChevronRight,
   FolderTree,
   Boxes,
+  Ticket,
 } from 'lucide-react'
 import { signOut } from 'next-auth/react'
 
@@ -25,6 +26,7 @@ const navigation = [
   { name: 'Categorías', href: '/admin/categorias', icon: FolderTree },
   { name: 'Inventario', href: '/admin/inventario', icon: Boxes },
   { name: 'Pedidos', href: '/admin/pedidos', icon: ShoppingCart },
+  { name: 'Cupones', href: '/admin/cupones', icon: Ticket },
   { name: 'Usuarios', href: '/admin/usuarios', icon: Users },
   { name: 'Configuración', href: '/admin/configuracion', icon: Settings },
 ]

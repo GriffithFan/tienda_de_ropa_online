@@ -3,6 +3,8 @@ import { getToken } from 'next-auth/jwt';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { OrderValidationError } from '@/lib/order-validation';
+import { isReleasedStatus, reactivateOrder, releaseOrder } from '@/lib/stock';
 import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -92,9 +94,16 @@ export async function PATCH(
       updateData.deliveredAt = new Date();
     }
 
-    const order = await prisma.order.update({
-      where: { id: params.id },
-      data: updateData,
+    const { status } = validation.data;
+
+    const order = await prisma.$transaction(async (tx) => {
+      // Cancelar o reembolsar devuelve el stock; salir de esos estados lo reserva.
+      if (status) {
+        const moveStock = isReleasedStatus(status) ? releaseOrder : reactivateOrder;
+        await moveStock(tx, { id: params.id }, { status });
+      }
+
+      return tx.order.update({ where: { id: params.id }, data: updateData });
     });
 
     if (validation.data.status === 'SHIPPED' && process.env.RESEND_API_KEY) {
@@ -114,6 +123,10 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, order });
   } catch (error) {
+    if (error instanceof OrderValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+
     console.error('Error actualizando orden:', error);
     return NextResponse.json({ error: 'Error al actualizar orden' }, { status: 500 });
   }

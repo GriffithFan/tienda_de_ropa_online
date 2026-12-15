@@ -16,7 +16,7 @@ import {
   ChevronRight,
   ShoppingBag,
 } from 'lucide-react';
-import { useCartStore } from '@/store';
+import { useCartStore, useFavoritesStore } from '@/store';
 import { formatPrice, calculateTransferPrice, cn } from '@/lib/utils';
 import { PAYMENT_CONFIG, SHIPPING_CONFIG } from '@/lib/constants';
 import type { Product } from '@/types';
@@ -51,6 +51,8 @@ export default function ProductPage() {
   const [product, setProduct] = useState<ProductData | null>(null);
   const [loading, setLoading] = useState(true);
   const addItem = useCartStore((state) => state.addItem);
+  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
+  const isFavorite = useFavoritesStore((state) => state.favorites.includes(slug));
 
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>('');
@@ -224,9 +226,11 @@ export default function ProductPage() {
               <div className="absolute top-4 right-4 flex flex-col gap-2">
                 <button
                   className="w-10 h-10 flex items-center justify-center rounded-lg bg-background/80 backdrop-blur-sm border border-border shadow-inner-light hover:bg-background transition-colors"
-                  aria-label="Agregar a favoritos"
+                  onClick={() => toggleFavorite(product.slug)}
+                  aria-label={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+                  aria-pressed={isFavorite}
                 >
-                  <Heart className="w-5 h-5" />
+                  <Heart className={cn('w-5 h-5', isFavorite && 'fill-current text-error')} />
                 </button>
                 <button
                   className="w-10 h-10 flex items-center justify-center rounded-lg bg-background/80 backdrop-blur-sm border border-border shadow-inner-light hover:bg-background transition-colors"

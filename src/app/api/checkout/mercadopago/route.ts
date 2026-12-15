@@ -7,7 +7,9 @@ import {
   OrderValidationError,
   validateAndPriceOrder,
 } from '@/lib/order-validation';
+import { redeemCoupon } from '@/lib/coupons';
 import { rateLimit } from '@/lib/rate-limit';
+import { releaseExpiredOrdersQuietly, releaseOrder, reserveStock } from '@/lib/stock';
 
 /**
  * Inicializacion del cliente de MercadoPago
@@ -47,6 +49,7 @@ const mercadoPagoOrderSchema = z.object({
       color: z.string(),
     })
   ),
+  couponCode: z.string().trim().max(40).optional(),
 });
 
 /**
@@ -78,36 +81,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { customer, shipping, items } = validation.data;
+    const { customer, shipping, items, couponCode } = validation.data;
+
+    await releaseExpiredOrdersQuietly();
+
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
     const { order, pricedOrder } = await prisma.$transaction(async (tx) => {
-      const priced = await validateAndPriceOrder(tx, items, 'MERCADOPAGO');
+      const priced = await validateAndPriceOrder(tx, items, 'MERCADOPAGO', couponCode);
 
-      for (const item of priced.items) {
-        const productUpdate = await tx.product.updateMany({
-          where: { id: item.productId, stock: { gte: item.quantity } },
-          data: { stock: { decrement: item.quantity } },
-        });
-
-        if (productUpdate.count !== 1) {
-          throw new OrderValidationError(`Stock insuficiente para ${item.name}`);
-        }
-
-        if (item.stockSource === 'size') {
-          const sizeUpdate = await tx.productSize.updateMany({
-            where: {
-              productId: item.productId,
-              size: item.size,
-              stock: { gte: item.quantity },
-            },
-            data: { stock: { decrement: item.quantity } },
-          });
-
-          if (sizeUpdate.count !== 1) {
-            throw new OrderValidationError(`Stock insuficiente para ${item.name}`);
-          }
-        }
-      }
+      await reserveStock(tx, priced.items);
+      if (priced.coupon) await redeemCoupon(tx, priced.coupon);
 
       const createdOrder = await tx.order.create({
         data: {
@@ -123,7 +107,8 @@ export async function POST(request: NextRequest) {
           shippingCost: priced.shippingCost,
           discount: priced.discount,
           total: priced.total,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          couponCode: priced.coupon?.code,
+          expiresAt,
           items: {
             create: priced.items.map((item) => ({
               productId: item.productId,
@@ -145,15 +130,29 @@ export async function POST(request: NextRequest) {
     const isLocalhost = baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1');
     const phoneParts = customer.phone.replace(/\D/g, '');
     
+    const { coupon, subtotal, discount } = pricedOrder;
+
     const preferenceBody: Record<string, unknown> = {
-      items: pricedOrder.items.map((item) => ({
-        id: item.productId,
-        title: `${item.name} - ${item.size}`,
-        quantity: item.quantity,
-        unit_price: item.price,
-        currency_id: 'ARS' as const,
-        picture_url: item.image,
-      })),
+      // Con cupon va un solo item con el importe ya descontado, para cobrar
+      // exactamente el total del pedido sin repartir centavos entre productos.
+      items: coupon
+        ? [
+            {
+              id: order.orderNumber,
+              title: `Compra KURO - cupon ${coupon.code}`,
+              quantity: 1,
+              unit_price: Number((subtotal - discount).toFixed(2)),
+              currency_id: 'ARS' as const,
+            },
+          ]
+        : pricedOrder.items.map((item) => ({
+            id: item.productId,
+            title: `${item.name} - ${item.size}`,
+            quantity: item.quantity,
+            unit_price: item.price,
+            currency_id: 'ARS' as const,
+            picture_url: item.image,
+          })),
       payer: {
         name: customer.firstName,
         surname: customer.lastName,
@@ -174,7 +173,14 @@ export async function POST(request: NextRequest) {
             }
           : undefined,
       },
+      shipments: {
+        mode: 'not_specified',
+        cost: pricedOrder.shippingCost,
+      },
       external_reference: order.orderNumber,
+      // El link deja de aceptar pagos cuando vence la reserva de stock.
+      expires: true,
+      expiration_date_to: expiresAt.toISOString(),
       statement_descriptor: 'KURO STORE',
     };
 
@@ -187,7 +193,17 @@ export async function POST(request: NextRequest) {
       preferenceBody.auto_return = 'approved';
     }
 
-    const preferenceData = await preference.create({ body: preferenceBody as Parameters<typeof preference.create>[0]['body'] });
+    const preferenceData = await preference
+      .create({ body: preferenceBody as Parameters<typeof preference.create>[0]['body'] })
+      .catch(async (error: unknown) => {
+        // Sin link no hay forma de pagar: se libera la reserva sin esperar a que venza.
+        await prisma
+          .$transaction((tx) =>
+            releaseOrder(tx, { id: order.id }, { status: 'CANCELLED', paymentStatus: 'CANCELLED' })
+          )
+          .catch((releaseError) => console.error('Error liberando el pedido:', releaseError));
+        throw error;
+      });
 
     return NextResponse.json({
       id: preferenceData.id,

@@ -57,7 +57,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         _count: {
           select: {
             orders: true,
-            reviews: true,
           },
         },
       },

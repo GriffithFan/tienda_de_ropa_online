@@ -8,8 +8,8 @@ Documentación para testing del flujo completo de la tienda.
 
 ### Administrador
 
-- Email: `admin@kurostore.com`
-- Password: `admin123`
+- Email: el definido en `SEED_ADMIN_EMAIL` (por defecto, `admin@kurostore.com`)
+- Password: la definida en `SEED_ADMIN_PASSWORD` o, si está vacía, la que muestra el seed por consola al crear el usuario
 - Rol: ADMIN
 - Acceso: Panel completo de administración en `/admin`
 
@@ -151,6 +151,15 @@ Datos adicionales para el formulario de pago:
 - [ ] Listar pedidos
 - [ ] Ver detalle de un pedido
 - [ ] Cambiar estado del pedido
+- [ ] Cancelar un pedido y verificar que el stock vuelve al producto y al talle
+- [ ] Reactivar un pedido cancelado y verificar que el stock se vuelve a descontar
+
+#### Cupones
+
+- [ ] Crear un cupón desde `/admin/cupones` y aplicarlo en el checkout
+- [ ] Elegir transferencia y verificar que se aplica el descuento mayor, sin sumarse
+- [ ] Verificar el mensaje de error con un cupón vencido, agotado o por debajo de la compra mínima
+- [ ] Cancelar un pedido con cupón y verificar que el uso vuelve
 
 #### Usuarios
 
@@ -168,6 +177,8 @@ Datos adicionales para el formulario de pago:
 - [ ] Acceder a `/favoritos`
 - [ ] Verificar persistencia al recargar
 - [ ] Eliminar de favoritos
+- [ ] Guardar favoritos sin sesión, iniciar sesión y verificar que se suman a los de la cuenta
+- [ ] Cerrar sesión y verificar que los favoritos de la cuenta no quedan en el navegador
 
 #### Direcciones de Cuenta
 
