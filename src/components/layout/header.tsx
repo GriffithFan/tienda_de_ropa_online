@@ -145,7 +145,7 @@ export function Header() {
               </Link>
 
               {/* Cuenta */}
-              <Link href="/perfil" className="btn-icon">
+              <Link href="/cuenta" className="btn-icon" aria-label="Mi cuenta">
                 <User className="w-5 h-5" />
               </Link>
 

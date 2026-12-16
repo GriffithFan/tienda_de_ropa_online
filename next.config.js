@@ -35,6 +35,10 @@ const nextConfig = {
       },
     ];
   },
+  async redirects() {
+    // La cuenta del cliente vive en /cuenta; /perfil queda por links viejos
+    return [{ source: '/perfil', destination: '/cuenta', permanent: true }];
+  },
 };
 
 module.exports = nextConfig;

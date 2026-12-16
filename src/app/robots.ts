@@ -14,7 +14,6 @@ export default function robots(): MetadataRoute.Robots {
           '/checkout/',
           '/cuenta/',
           '/auth/',
-          '/perfil/',
         ],
       },
     ],
